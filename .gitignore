@@ -41,6 +41,7 @@ secrets/
 credentials/
 ACCOUNTS.md
 **/ACCOUNTS.md
+DEVTOOLS.md
 
 # Debug
 npm-debug.log*
