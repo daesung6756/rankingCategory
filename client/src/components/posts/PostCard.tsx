@@ -101,6 +101,17 @@ export default function PostCard({ post, showCategory = false }: PostCardProps) 
           <CardTitle className="line-clamp-2">{post.title}</CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Thumbnail Image */}
+          {post.images && post.images.length > 0 && (
+            <div className="mb-4 rounded-lg overflow-hidden">
+              <img 
+                src={post.images[0].url} 
+                alt={post.title}
+                className="w-full h-40 object-cover"
+              />
+            </div>
+          )}
+          
           <p className="text-sm text-gray-600 line-clamp-3 mb-4">
             {post.content}
           </p>

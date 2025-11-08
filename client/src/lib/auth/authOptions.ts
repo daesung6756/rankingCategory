@@ -43,7 +43,13 @@ export const authOptions: NextAuthOptions = {
           id: String(user._id),
           email: user.email,
           name: user.profile.displayName || user.username,
+          username: user.username,
           role: user.role,
+          profile: {
+            displayName: user.profile.displayName,
+            avatar: user.profile.avatar,
+            bio: user.profile.bio,
+          },
         }
       },
     }),
@@ -61,14 +67,18 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
+        token.username = user.username
         token.role = user.role
+        token.profile = user.profile
       }
       return token
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string
+        session.user.username = token.username as string
         session.user.role = token.role as string
+        session.user.profile = token.profile as any
       }
       return session
     },

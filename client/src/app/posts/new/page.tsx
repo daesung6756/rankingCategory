@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import MainLayout from '@/components/layout/MainLayout'
 import { Input, Textarea, Button, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
+import ImageUpload from '@/components/upload/ImageUpload'
 import { useCategories, useCreatePost } from '@/lib/api'
 import { showError, showSuccess } from '@/lib/toast'
 
@@ -20,6 +21,7 @@ export default function NewPostPage() {
     categoryId: '',
     tags: '',
     scores: {} as Record<string, number>,
+    images: [] as Array<{ url: string; publicId: string }>,
   })
   const [error, setError] = useState('')
 
@@ -47,6 +49,22 @@ export default function NewPostPage() {
         ...formData.scores,
         [criteriaName]: parseInt(value) || 0,
       },
+    })
+  }
+
+  const handleImageUpload = (imageUrl: string, publicId: string) => {
+    if (imageUrl) {
+      setFormData({
+        ...formData,
+        images: [...formData.images, { url: imageUrl, publicId }],
+      })
+    }
+  }
+
+  const handleRemoveImage = (index: number) => {
+    setFormData({
+      ...formData,
+      images: formData.images.filter((_, i) => i !== index),
     })
   }
 
@@ -79,6 +97,10 @@ export default function NewPostPage() {
         scores: formData.scores,
         tags: formData.tags.split(',').map(tag => tag.trim()).filter(Boolean),
         status: 'published',
+        images: formData.images.map((img, index) => ({
+          url: img.url,
+          order: index,
+        })),
       })
 
       showSuccess('게시물이 작성되었습니다.')
@@ -159,6 +181,33 @@ export default function NewPostPage() {
                 required
                 className="min-h-[200px]"
               />
+
+              {/* Images */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  이미지 (선택사항)
+                </label>
+                <div className="space-y-4">
+                  {formData.images.map((img, index) => (
+                    <div key={index} className="relative">
+                      <img src={img.url} alt="" className="w-full h-48 object-cover rounded-lg" />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(index)}
+                        className="absolute top-2 right-2 p-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  ))}
+                  {formData.images.length < 5 && (
+                    <ImageUpload onUpload={handleImageUpload} type="post" />
+                  )}
+                  {formData.images.length >= 5 && (
+                    <p className="text-sm text-gray-500">최대 5개의 이미지를 업로드할 수 있습니다.</p>
+                  )}
+                </div>
+              </div>
 
               {/* Scoring Criteria */}
               {selectedCategory && (

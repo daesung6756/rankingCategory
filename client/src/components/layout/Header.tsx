@@ -3,10 +3,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
+import { useSession } from 'next-auth/react'
 import Button from '@/components/ui/Button'
+import NotificationBell from '@/components/notifications/NotificationBell'
 
 export default function Header() {
   const pathname = usePathname()
+  const { data: session } = useSession()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   const isActive = (path: string) => pathname === path
@@ -72,16 +75,48 @@ export default function Header() {
             >
               내 게시물
             </Link>
+            {session?.user?.role === 'admin' && (
+              <Link
+                href="/admin"
+                className={`text-sm font-medium transition-colors hover:text-primary-600 ${
+                  isActive('/admin') ? 'text-primary-600' : 'text-gray-700'
+                }`}
+              >
+                관리자
+              </Link>
+            )}
           </nav>
 
           {/* Auth Buttons */}
           <div className="hidden md:flex items-center space-x-4">
-            <Button variant="ghost" size="sm">
-              로그인
-            </Button>
-            <Button variant="primary" size="sm">
-              회원가입
-            </Button>
+            {session ? (
+              <>
+                <NotificationBell />
+                <Link href="/profile/edit">
+                  <Button variant="ghost" size="sm">
+                    {session.user?.profile?.displayName || session.user?.username}
+                  </Button>
+                </Link>
+                <Link href="/api/auth/signout">
+                  <Button variant="secondary" size="sm">
+                    로그아웃
+                  </Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/auth/signin">
+                  <Button variant="ghost" size="sm">
+                    로그인
+                  </Button>
+                </Link>
+                <Link href="/auth/signup">
+                  <Button variant="primary" size="sm">
+                    회원가입
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}

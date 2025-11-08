@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth/authOptions'
 import { connectDB } from '@/lib/db/mongodb'
 import Like from '@/lib/models/Like'
 import Post from '@/lib/models/Post'
+import { createNotification } from '@/lib/notifications'
 
 interface RouteParams {
   params: {
@@ -61,6 +62,17 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       })
       post.likesCount += 1
       await post.save()
+
+      // 알림 생성 (게시글 작성자에게)
+      const postWithAuthor = await Post.findById(postId).populate('author')
+      if (postWithAuthor && typeof postWithAuthor.author === 'object') {
+        await createNotification({
+          recipientId: String(postWithAuthor.author._id),
+          senderId: session.user.id,
+          type: 'like',
+          postId: postId,
+        })
+      }
 
       return NextResponse.json({
         message: '좋아요를 눌렀습니다.',

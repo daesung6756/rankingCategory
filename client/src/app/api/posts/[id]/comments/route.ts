@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth/authOptions'
 import { connectDB } from '@/lib/db/mongodb'
 import Comment from '@/lib/models/Comment'
 import Post from '@/lib/models/Post'
+import { createNotification } from '@/lib/notifications'
 
 interface RouteParams {
   params: {
@@ -117,6 +118,33 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     })
 
     await comment.populate('author', 'username profile.displayName profile.avatar')
+
+    // 알림 생성
+    if (parentId) {
+      // 답글인 경우 - 상위 댓글 작성자에게 알림
+      const parentComment = await Comment.findById(parentId).populate('author')
+      if (parentComment && typeof parentComment.author === 'object') {
+        await createNotification({
+          recipientId: String(parentComment.author._id),
+          senderId: session.user.id,
+          type: 'reply',
+          postId: params.id,
+          commentId: String(comment._id),
+        })
+      }
+    } else {
+      // 일반 댓글인 경우 - 게시글 작성자에게 알림
+      const postWithAuthor = await Post.findById(params.id).populate('author')
+      if (postWithAuthor && typeof postWithAuthor.author === 'object') {
+        await createNotification({
+          recipientId: String(postWithAuthor.author._id),
+          senderId: session.user.id,
+          type: 'comment',
+          postId: params.id,
+          commentId: String(comment._id),
+        })
+      }
+    }
 
     return NextResponse.json({
       message: '댓글이 작성되었습니다.',
