@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none">
+  <rect width="180" height="180" fill="#3B82F6" rx="40"/>
+  <path d="M45 60L90 45L135 60V120L90 135L45 120V60Z" fill="white" stroke="white" stroke-width="4"/>
+  <text x="90" y="105" font-family="Arial, sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#3B82F6">R</text>
+</svg>

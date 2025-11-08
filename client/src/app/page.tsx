@@ -131,7 +131,7 @@ export default function HomePage() {
                       </div>
                       <div className="ml-4">
                         <Badge variant="rank" rank={1}>
-                          점수 {post.calculatedScore.totalScore}
+                          점수 {post.calculatedScore?.totalScore || 0}
                         </Badge>
                       </div>
                     </div>
@@ -173,7 +173,7 @@ export default function HomePage() {
                           카테고리
                         </p>
                         <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <span>⭐ {post.calculatedScore.totalScore}점</span>
+                          <span>⭐ {post.calculatedScore?.totalScore || 0}점</span>
                           <span>•</span>
                           <span>❤️ {post.stats.likes}</span>
                         </div>

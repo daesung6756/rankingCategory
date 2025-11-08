@@ -128,7 +128,7 @@ export default function RankingPage() {
                       <CardContent>
                         <div className="text-center mb-4">
                           <div className="text-4xl font-bold text-primary-600">
-                            {post.calculatedScore.totalScore}
+                            {post.calculatedScore?.totalScore || 0}
                           </div>
                           <div className="text-sm text-gray-600">총점</div>
                         </div>
@@ -191,7 +191,7 @@ export default function RankingPage() {
                         {/* Score */}
                         <div className="text-right">
                           <div className="text-2xl font-bold text-primary-600">
-                            {post.calculatedScore.totalScore}
+                            {post.calculatedScore?.totalScore || 0}
                           </div>
                           <div className="text-xs text-gray-500">점</div>
                         </div>

@@ -17,39 +17,48 @@ export const authOptions: NextAuthOptions = {
           throw new Error('이메일과 비밀번호를 입력해주세요.')
         }
 
-        await connectDB()
+        try {
+          await connectDB()
 
-        const user = await User.findOne({ email: credentials.email })
+          const user = await User.findOne({ email: credentials.email })
+          console.log('🔍 Login attempt for:', credentials.email)
+          console.log('👤 User found:', user ? 'Yes' : 'No')
 
-        if (!user) {
-          throw new Error('등록되지 않은 이메일입니다.')
-        }
+          if (!user) {
+            throw new Error('등록되지 않은 이메일입니다.')
+          }
 
-        if (!user.isActive) {
-          throw new Error('비활성화된 계정입니다.')
-        }
+          if (!user.isActive) {
+            throw new Error('비활성화된 계정입니다.')
+          }
 
-        const isPasswordValid = await compare(credentials.password, user.password)
+          console.log('🔐 Comparing passwords...')
+          const isPasswordValid = await compare(credentials.password, user.password)
+          console.log('✅ Password valid:', isPasswordValid)
 
-        if (!isPasswordValid) {
-          throw new Error('비밀번호가 일치하지 않습니다.')
-        }
+          if (!isPasswordValid) {
+            throw new Error('비밀번호가 일치하지 않습니다.')
+          }
 
-        // Update last login
-        user.lastLoginAt = new Date()
-        await user.save()
+          // Update last login
+          user.lastLoginAt = new Date()
+          await user.save()
 
-        return {
-          id: String(user._id),
-          email: user.email,
-          name: user.profile.displayName || user.username,
-          username: user.username,
-          role: user.role,
-          profile: {
-            displayName: user.profile.displayName,
-            avatar: user.profile.avatar,
-            bio: user.profile.bio,
-          },
+          return {
+            id: String(user._id),
+            email: user.email,
+            name: user.profile.displayName || user.username,
+            username: user.username,
+            role: user.role,
+            profile: {
+              displayName: user.profile.displayName,
+              avatar: user.profile.avatar,
+              bio: user.profile.bio,
+            },
+          }
+        } catch (error) {
+          console.error('❌ Login error:', error)
+          throw error
         }
       },
     }),

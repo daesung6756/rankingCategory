@@ -227,7 +227,7 @@ export default function ProfilePage() {
                           {post.content}
                         </p>
                         <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                          <span>점수 {post.calculatedScore.totalScore}</span>
+                          <span>점수 {post.calculatedScore?.totalScore || 0}</span>
                           <span>•</span>
                           <span>조회 {post.stats.views}</span>
                           <span>•</span>

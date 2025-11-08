@@ -10,8 +10,8 @@
 import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 
-// MongoDB URI
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ranking-category'
+// MongoDB URI (환경 변수에서 가져오거나 기본값 사용)
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/rangking-category'
 
 // Mongoose Schemas (간단한 버전)
 const UserSchema = new mongoose.Schema({
@@ -50,34 +50,23 @@ const CategorySchema = new mongoose.Schema({
 })
 
 const PostSchema = new mongoose.Schema({
-  categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
-  authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
+  author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   title: { type: String, required: true },
   content: { type: String, required: true },
-  excerpt: String,
   images: [{
     url: String,
     alt: String,
-    order: Number,
+    order: { type: Number, default: 0 },
   }],
-  scores: { type: Map, of: Number, required: true },
-  calculatedScore: {
-    totalScore: { type: Number, default: 0 },
-    rank: { type: Number, default: 0 },
-    lastCalculated: { type: Date, default: Date.now },
-  },
-  stats: {
-    views: { type: Number, default: 0 },
-    likes: { type: Number, default: 0 },
-    commentCount: { type: Number, default: 0 },
-    bookmarkCount: { type: Number, default: 0 },
-  },
-  status: { type: String, enum: ['draft', 'published', 'hidden', 'deleted'], default: 'published' },
+  scores: { type: Map, of: Number, default: {} },
+  calculatedScore: { type: Number, default: 0 },
+  viewsCount: { type: Number, default: 0 },
+  likesCount: { type: Number, default: 0 },
+  commentsCount: { type: Number, default: 0 },
+  status: { type: String, enum: ['draft', 'published', 'archived'], default: 'published' },
   tags: [String],
-  publishedAt: Date,
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date, default: Date.now },
-})
+}, { timestamps: true })
 
 // Models
 const User = mongoose.models.User || mongoose.model('User', UserSchema)
@@ -204,6 +193,18 @@ const postTemplates = {
       scores: { '맛': 8, '가격': 8, '서비스': 7, '분위기': 8 },
       tags: ['이태원', '타코', '멕시칸', '이색음식'],
     },
+    {
+      title: '성수동 브런치 카페',
+      content: '감성적인 인테리어와 맛있는 브런치 메뉴가 있는 카페입니다. SNS 감성 제대로! 에그베네딕트가 특히 맛있어요.',
+      scores: { '맛': 8, '가격': 7, '서비스': 9, '분위기': 10 },
+      tags: ['성수동', '브런치', '카페', '감성'],
+    },
+    {
+      title: '망원동 파스타 맛집',
+      content: '수제 생면으로 만든 파스타가 일품입니다. 가성비도 좋고 양도 푸짐해요. 크림 파스타 추천!',
+      scores: { '맛': 9, '가격': 8, '서비스': 8, '분위기': 7 },
+      tags: ['망원동', '파스타', '이탈리안', '가성비'],
+    },
   ],
   movies: [
     {
@@ -223,6 +224,18 @@ const postTemplates = {
       content: 'MCU의 대미를 장식한 작품. 액션과 감동이 조화롭게 어우러진 블록버스터입니다.',
       scores: { '스토리': 8, '연기': 8, '영상미': 10, '음악': 9 },
       tags: ['마블', '액션', '히어로', '블록버스터'],
+    },
+    {
+      title: '쇼생크 탈출 - 희망의 메시지',
+      content: '역대 최고의 영화로 꼽히는 작품. 희망과 우정을 다룬 감동적인 스토리입니다. 마지막 장면이 인상적이에요.',
+      scores: { '스토리': 10, '연기': 10, '영상미': 8, '음악': 9 },
+      tags: ['드라마', '희망', '우정', '감동'],
+    },
+    {
+      title: '라라랜드 - 꿈과 사랑의 뮤지컬',
+      content: '아름다운 음악과 영상이 어우러진 뮤지컬 영화. 꿈을 향한 열정과 사랑을 그립니다.',
+      scores: { '스토리': 8, '연기': 9, '영상미': 10, '음악': 10 },
+      tags: ['뮤지컬', '로맨스', '음악', '감성'],
     },
   ],
   travel: [
@@ -244,6 +257,18 @@ const postTemplates = {
       scores: { '경치': 9, '접근성': 8, '가격': 8, '즐길거리': 7 },
       tags: ['경주', '문화재', '역사', '사찰'],
     },
+    {
+      title: '강릉 정동진 해변',
+      content: '해돋이 명소로 유명한 강릉 정동진. 기차역에서 바로 바다가 보이는 특별한 곳입니다.',
+      scores: { '경치': 10, '접근성': 7, '가격': 8, '즐길거리': 8 },
+      tags: ['강릉', '해변', '일출', '기차여행'],
+    },
+    {
+      title: '전주 한옥마을',
+      content: '전통 한옥과 맛집이 가득한 전주 한옥마을. 한복 입고 사진찍기 좋고 먹거리 천국이에요.',
+      scores: { '경치': 8, '접근성': 9, '가격': 8, '즐길거리': 10 },
+      tags: ['전주', '한옥', '전통', '음식'],
+    },
   ],
   books: [
     {
@@ -263,6 +288,18 @@ const postTemplates = {
       content: '디스토피아 소설의 걸작. 전체주의의 위험성을 경고하는 예언적인 작품입니다.',
       scores: { '내용': 10, '가독성': 7, '독창성': 10, '추천도': 9 },
       tags: ['SF', '디스토피아', '고전', '사회'],
+    },
+    {
+      title: '해리포터와 마법사의 돌',
+      content: '전 세계를 사로잡은 판타지 소설의 시작. 마법 세계로의 초대장이며 모든 연령대가 즐길 수 있는 작품입니다.',
+      scores: { '내용': 10, '가독성': 10, '독창성': 9, '추천도': 10 },
+      tags: ['판타지', '마법', '성장', '우정'],
+    },
+    {
+      title: '어린 왕자',
+      content: '어른들을 위한 동화. 삶의 본질과 사랑에 대한 깊은 메시지를 담고 있습니다. 짧지만 강렬한 여운을 남깁니다.',
+      scores: { '내용': 10, '가독성': 10, '독창성': 10, '추천도': 10 },
+      tags: ['동화', '철학', '사랑', '고전'],
     },
   ],
 }
@@ -319,38 +356,32 @@ async function seed() {
         for (let i = 0; i < numPosts; i++) {
           const randomUser = createdUsers[Math.floor(Math.random() * createdUsers.length)]
           
-          // Calculate total score
+          // Calculate total score based on scoring criteria
           let totalScore = 0
           const criteriaMap = new Map()
           
           for (const [criterionName, score] of Object.entries(template.scores)) {
-            const criterion = category.scoringCriteria.find(c => c.name === criterionName)
+            const criterion = category.scoringCriteria.find((c: any) => c.name === criterionName)
             if (criterion) {
               criteriaMap.set(criterionName, score)
-              totalScore += score * criterion.weight
+              // Normalize: (score / maxScore) * weight
+              const normalizedScore = (score / criterion.maxScore) * criterion.weight
+              totalScore += normalizedScore
             }
           }
 
           const post = await Post.create({
-            categoryId: category._id,
-            authorId: randomUser._id,
+            category: category._id,
+            author: randomUser._id,
             title: i === 0 ? template.title : `${template.title} (${i + 1})`,
             content: template.content,
             scores: criteriaMap,
-            calculatedScore: {
-              totalScore: Math.round(totalScore * 10) / 10,
-              rank: 0,
-              lastCalculated: new Date(),
-            },
-            stats: {
-              views: Math.floor(Math.random() * 500) + 50,
-              likes: Math.floor(Math.random() * 100) + 10,
-              commentCount: Math.floor(Math.random() * 20),
-              bookmarkCount: Math.floor(Math.random() * 50),
-            },
+            calculatedScore: Math.round(totalScore * 100) / 100,
+            viewsCount: Math.floor(Math.random() * 500) + 50,
+            likesCount: Math.floor(Math.random() * 100) + 10,
+            commentsCount: Math.floor(Math.random() * 20),
             status: 'published',
             tags: template.tags,
-            publishedAt: new Date(),
           })
           
           totalPosts++
@@ -359,18 +390,8 @@ async function seed() {
       }
 
       // Update category post count
-      const postCount = await Post.countDocuments({ categoryId: category._id })
+      const postCount = await Post.countDocuments({ category: category._id })
       await Category.findByIdAndUpdate(category._id, { postCount })
-    }
-
-    // Calculate rankings
-    console.log('🏆 Calculating rankings...')
-    const allPosts = await Post.find({ status: 'published' }).sort({ 'calculatedScore.totalScore': -1 })
-    
-    for (let i = 0; i < allPosts.length; i++) {
-      await Post.findByIdAndUpdate(allPosts[i]._id, {
-        'calculatedScore.rank': i + 1,
-      })
     }
 
     console.log('\n✅ Seed completed successfully!')
