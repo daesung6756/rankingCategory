@@ -372,15 +372,18 @@ rangking-category/
 │   │   │   ├── api/          # API Routes
 │   │   │   └── layout.tsx
 │   │   ├── components/       # React 컴포넌트
-│   │   │   ├── ui/           # shadcn/ui 컴포넌트
-│   │   │   ├── layout/
+│   │   │   ├── ui/           # 기본 UI 컴포넌트 (흰색 배경)
+│   │   │   ├── layout/       # 레이아웃 컴포넌트 (페이지 레이아웃용)
 │   │   │   ├── post/
 │   │   │   └── category/
 │   │   ├── lib/              # 유틸리티 함수
 │   │   │   ├── db/           # 데이터베이스 연결
 │   │   │   ├── api/          # API 클라이언트
 │   │   │   └── utils/
-│   │   ├── types/            # TypeScript 타입
+│   │   ├── types/            # TypeScript 타입 정의 (중앙 관리)
+│   │   │   ├── models/       # DB 모델 타입
+│   │   │   ├── api/          # API 요청/응답 타입
+│   │   │   └── common/       # 공통 타입
 │   │   ├── hooks/            # Custom Hooks
 │   │   ├── store/            # 상태 관리
 │   │   └── styles/           # 전역 스타일
@@ -466,7 +469,188 @@ NEXTAUTH_URL=
 
 ---
 
-## 9. 개발 워크플로우
+## 9. 코드 작성 규칙
+
+### TypeScript 타입 관리
+모든 TypeScript 타입은 `types/` 폴더에서 중앙 관리합니다.
+
+```typescript
+// types/models/user.ts
+export interface User {
+  _id: string
+  username: string
+  email: string
+  role: 'user' | 'admin' | 'moderator'
+  profile: UserProfile
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface UserProfile {
+  displayName: string
+  avatar?: string
+  bio?: string
+}
+```
+
+```typescript
+// types/api/auth.ts
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+export interface LoginResponse {
+  user: User
+  token: string
+}
+```
+
+### 컴포넌트 작성 규칙
+
+#### 1. dev-tools-id 속성 필수
+모든 컴포넌트의 최상위 태그에 `dev-tools-id` 속성을 추가하여 개발자 도구에서 컴포넌트를 추적할 수 있도록 합니다.
+
+```tsx
+// components/post/PostCard.tsx
+import type { Post } from '@/types/models/post'
+
+interface PostCardProps {
+  post: Post
+}
+
+export default function PostCard({ post }: PostCardProps) {
+  return (
+    <article dev-tools-id="PostCard" className="post-card">
+      <h2>{post.title}</h2>
+      {/* ... */}
+    </article>
+  )
+}
+```
+
+```tsx
+// components/category/CategoryGrid.tsx
+export default function CategoryGrid() {
+  return (
+    <div dev-tools-id="CategoryGrid" className="category-grid">
+      {/* ... */}
+    </div>
+  )
+}
+```
+
+#### 2. 레이아웃 컴포넌트 사용
+페이지 제작 시 `components/layout/` 폴더의 레이아웃 컴포넌트를 사용합니다.
+
+```tsx
+// components/layout/MainLayout.tsx
+export default function MainLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div dev-tools-id="MainLayout" className="main-layout">
+      <Header />
+      <main className="main-content">{children}</main>
+      <Footer />
+    </div>
+  )
+}
+```
+
+```tsx
+// app/(main)/page.tsx
+import MainLayout from '@/components/layout/MainLayout'
+
+export default function HomePage() {
+  return (
+    <MainLayout>
+      <div dev-tools-id="HomePage">
+        {/* 페이지 컨텐츠 */}
+      </div>
+    </MainLayout>
+  )
+}
+```
+
+#### 3. 기본 UI 요소 스타일
+모든 기본 UI 컴포넌트는 **흰색 배경**을 기본으로 사용합니다.
+
+```tsx
+// components/ui/Card.tsx
+export default function Card({ children }: { children: React.ReactNode }) {
+  return (
+    <div 
+      dev-tools-id="Card" 
+      className="bg-white rounded-lg shadow-md p-4"
+    >
+      {children}
+    </div>
+  )
+}
+```
+
+```tsx
+// components/ui/Button.tsx
+export default function Button({ children, variant = 'primary' }: ButtonProps) {
+  return (
+    <button 
+      dev-tools-id="Button"
+      className={`
+        bg-white border rounded-lg px-4 py-2
+        ${variant === 'primary' ? 'border-primary-500 text-primary-500' : ''}
+      `}
+    >
+      {children}
+    </button>
+  )
+}
+```
+
+### 컴포넌트 구조 예시
+
+```
+components/
+├── ui/                          # 기본 UI 요소 (흰색 배경)
+│   ├── Button.tsx               # dev-tools-id="Button"
+│   ├── Card.tsx                 # dev-tools-id="Card"
+│   ├── Input.tsx                # dev-tools-id="Input"
+│   ├── Modal.tsx                # dev-tools-id="Modal"
+│   └── Badge.tsx                # dev-tools-id="Badge"
+├── layout/                      # 레이아웃 컴포넌트
+│   ├── MainLayout.tsx           # dev-tools-id="MainLayout"
+│   ├── AdminLayout.tsx          # dev-tools-id="AdminLayout"
+│   ├── Header.tsx               # dev-tools-id="Header"
+│   ├── Footer.tsx               # dev-tools-id="Footer"
+│   └── Sidebar.tsx              # dev-tools-id="Sidebar"
+├── post/                        # 게시물 관련
+│   ├── PostCard.tsx             # dev-tools-id="PostCard"
+│   ├── PostList.tsx             # dev-tools-id="PostList"
+│   └── PostDetail.tsx           # dev-tools-id="PostDetail"
+└── category/                    # 카테고리 관련
+    ├── CategoryCard.tsx         # dev-tools-id="CategoryCard"
+    └── CategoryGrid.tsx         # dev-tools-id="CategoryGrid"
+```
+
+### 타입 임포트 예시
+
+```tsx
+// app/posts/[id]/page.tsx
+import type { Post } from '@/types/models/post'
+import type { User } from '@/types/models/user'
+import PostDetail from '@/components/post/PostDetail'
+import MainLayout from '@/components/layout/MainLayout'
+
+export default function PostPage({ params }: { params: { id: string } }) {
+  return (
+    <MainLayout>
+      <div dev-tools-id="PostPage">
+        <PostDetail postId={params.id} />
+      </div>
+    </MainLayout>
+  )
+}
+```
+
+## 10. 개발 워크플로우
 
 ### 1. 로컬 개발 시작
 ```bash
@@ -509,7 +693,7 @@ git push origin feature/new-feature
 
 ---
 
-## 10. 유용한 npm Scripts
+### 11. 유용한 npm Scripts
 
 ```json
 {
@@ -525,7 +709,8 @@ git push origin feature/new-feature
     "test:watch": "jest --watch",
     "test:e2e": "playwright test",
     "db:seed": "ts-node scripts/seed-db.ts",
-    "db:migrate": "ts-node scripts/migrate-db.ts"
+    "db:migrate": "ts-node scripts/migrate-db.ts",
+    "check-dev-tools": "grep -r 'dev-tools-id' src/components --include='*.tsx'"
   }
 }
 ```

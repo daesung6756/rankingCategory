@@ -4,6 +4,15 @@
 
 ### 색상 팔레트
 
+#### 기본 배경색
+```css
+/* 모든 기본 UI 요소는 흰색 배경 사용 */
+--bg-base: #ffffff;
+--bg-card: #ffffff;
+--bg-input: #ffffff;
+--bg-button: #ffffff;
+```
+
 #### Primary Colors (메인 색상)
 ```css
 --primary-50: #f0f9ff;
@@ -214,13 +223,153 @@
 
 ---
 
-## 3. 주요 컴포넌트 디자인
+## 3. 컴포넌트 개발 규칙
+
+### dev-tools-id 속성 규칙
+
+모든 컴포넌트의 **최상위 태그**에 `dev-tools-id` 속성을 추가합니다.
+
+#### 목적
+- 개발자 도구를 통해 페이지별 사용 컴포넌트 현황 파악
+- 컴포넌트 디버깅 및 추적 용이
+- 성능 분석 시 컴포넌트 식별
+
+#### 작성 예시
+
+```tsx
+// ✅ 올바른 예시
+export default function PostCard({ post }: PostCardProps) {
+  return (
+    <article dev-tools-id="PostCard" className="post-card">
+      {/* 컨텐츠 */}
+    </article>
+  )
+}
+
+// ✅ 레이아웃 컴포넌트
+export default function MainLayout({ children }: LayoutProps) {
+  return (
+    <div dev-tools-id="MainLayout" className="main-layout">
+      <Header />
+      <main>{children}</main>
+      <Footer />
+    </div>
+  )
+}
+
+// ❌ 잘못된 예시 - dev-tools-id 누락
+export default function PostCard({ post }: PostCardProps) {
+  return (
+    <article className="post-card">
+      {/* 컨텐츠 */}
+    </article>
+  )
+}
+```
+
+#### 개발자 도구 활용
+```javascript
+// 브라우저 콘솔에서 현재 페이지의 모든 컴포넌트 확인
+document.querySelectorAll('[dev-tools-id]').forEach(el => {
+  console.log(el.getAttribute('dev-tools-id'))
+})
+```
+
+### 레이아웃 컴포넌트 사용 규칙
+
+페이지 제작 시 `components/layout/` 폴더의 레이아웃 컴포넌트를 **반드시** 사용합니다.
+
+```tsx
+// components/layout/ 구조
+layout/
+├── MainLayout.tsx       # 사용자 사이트 메인 레이아웃
+├── AdminLayout.tsx      # 관리자 사이트 레이아웃
+├── Header.tsx           # 공통 헤더
+├── Footer.tsx           # 공통 푸터
+└── Sidebar.tsx          # 사이드바
+```
+
+```tsx
+// 페이지에서 레이아웃 사용
+import MainLayout from '@/components/layout/MainLayout'
+
+export default function HomePage() {
+  return (
+    <MainLayout>
+      <div dev-tools-id="HomePage">
+        {/* 페이지 컨텐츠 */}
+      </div>
+    </MainLayout>
+  )
+}
+```
+
+### 기본 UI 요소 스타일 규칙
+
+**모든 기본 UI 컴포넌트는 흰색 배경(`#ffffff`)을 사용합니다.**
+
+```tsx
+// components/ui/Card.tsx
+export default function Card({ children, className }: CardProps) {
+  return (
+    <div 
+      dev-tools-id="Card"
+      className={cn(
+        "bg-white rounded-lg shadow-md p-4",  // 흰색 배경
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+// components/ui/Button.tsx
+export default function Button({ children, variant }: ButtonProps) {
+  return (
+    <button
+      dev-tools-id="Button"
+      className={cn(
+        "bg-white border rounded-lg px-4 py-2",  // 흰색 배경
+        variant === 'primary' && "border-primary-500 text-primary-500",
+        variant === 'secondary' && "border-gray-300 text-gray-700"
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+// components/ui/Input.tsx
+export default function Input(props: InputProps) {
+  return (
+    <input
+      dev-tools-id="Input"
+      className="bg-white border border-gray-300 rounded-lg px-3 py-2"  // 흰색 배경
+      {...props}
+    />
+  )
+}
+```
+
+## 4. 주요 컴포넌트 디자인
 
 ### 게시물 카드 (Post Card)
 
 #### 리스트 뷰
+```tsx
+// components/post/PostCard.tsx
+export default function PostCard({ post }: PostCardProps) {
+  return (
+    <article dev-tools-id="PostCard" className="bg-white rounded-lg shadow-md p-4">
+      {/* 컨텐츠 */}
+    </article>
+  )
+}
 ```
-┌────────────────────────────────────────────┐
+
+```
+┌────────────────────────────────────────────┐ ← 흰색 배경
 │ [순위 배지] [썸네일]  [제목]               │
 │    1위         🖼️      맛집 추천           │
 │   점수: 9.8           [작성자] [날짜]      │
@@ -231,7 +380,7 @@
 
 #### 그리드 뷰
 ```
-┌──────────────────┐
+┌──────────────────┐ ← 흰색 배경
 │   [썸네일 이미지]  │
 │                  │
 ├──────────────────┤
@@ -272,8 +421,19 @@
 
 ### 카테고리 카드
 
+```tsx
+// components/category/CategoryCard.tsx
+export default function CategoryCard({ category }: CategoryCardProps) {
+  return (
+    <div dev-tools-id="CategoryCard" className="bg-white rounded-lg shadow-md p-6">
+      {/* 컨텐츠 */}
+    </div>
+  )
+}
 ```
-┌──────────────────┐
+
+```
+┌──────────────────┐ ← 흰색 배경
 │      [아이콘]     │
 │       🍽️         │
 │                  │
@@ -285,40 +445,80 @@
 
 ### 버튼 스타일
 
+```tsx
+// components/ui/Button.tsx
+export default function Button({ children, variant = 'primary' }: ButtonProps) {
+  return (
+    <button
+      dev-tools-id="Button"
+      className={cn(
+        "bg-white rounded-lg px-4 py-2 transition-all duration-200",  // 흰색 배경
+        variant === 'primary' && "border-2 border-primary-500 text-primary-500 hover:bg-primary-50",
+        variant === 'secondary' && "border border-gray-300 text-gray-700 hover:bg-gray-50",
+        variant === 'ghost' && "border-none text-gray-700 hover:bg-gray-50"
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+```
+
 ```css
-/* Primary Button */
+/* Primary Button - 흰색 배경 + 색상 테두리 */
 .btn-primary {
-  background: var(--primary-500);
-  color: white;
+  background: #ffffff;  /* 흰색 배경 */
+  color: var(--primary-500);
+  border: 2px solid var(--primary-500);
   padding: 0.5rem 1rem;
   border-radius: var(--radius);
   transition: all 0.2s;
 }
 
 .btn-primary:hover {
-  background: var(--primary-600);
+  background: var(--primary-50);
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);
 }
 
 /* Secondary Button */
 .btn-secondary {
-  background: transparent;
-  color: var(--primary-500);
-  border: 1px solid var(--primary-500);
+  background: #ffffff;  /* 흰색 배경 */
+  color: var(--gray-700);
+  border: 1px solid var(--gray-300);
 }
 
 /* Ghost Button */
 .btn-ghost {
-  background: transparent;
+  background: #ffffff;  /* 흰색 배경 */
   color: var(--gray-700);
+  border: none;
 }
 ```
 
 ### 입력 필드
 
+```tsx
+// components/ui/Input.tsx
+export default function Input({ className, ...props }: InputProps) {
+  return (
+    <input
+      dev-tools-id="Input"
+      className={cn(
+        "bg-white border border-gray-300 rounded-lg px-3 py-2",  // 흰색 배경
+        "focus:border-primary-500 focus:ring-2 focus:ring-primary-100",
+        "transition-all duration-200",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+```
+
 ```css
 .input {
+  background: #ffffff;  /* 흰색 배경 */
   border: 1px solid var(--gray-300);
   border-radius: var(--radius);
   padding: 0.5rem 0.75rem;
@@ -327,6 +527,7 @@
 }
 
 .input:focus {
+  background: #ffffff;  /* 포커스 시에도 흰색 유지 */
   border-color: var(--primary-500);
   outline: none;
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
@@ -340,7 +541,7 @@
 ### Breakpoints
 ```css
 /* Mobile First */
---mobile: 0px;       /* 기본 */
+--mobile: 640px;       /* 기본 */
 --tablet: 768px;     /* md */
 --desktop: 1024px;   /* lg */
 --wide: 1280px;      /* xl */
@@ -495,13 +696,32 @@ const RichEditor = dynamic(() => import('./RichEditor'), {
 
 ---
 
-## 10. 디자인 체크리스트
+## 10. 개발 체크리스트
 
-### 일관성
+### 컴포넌트 작성 시
+- [ ] `dev-tools-id` 속성을 최상위 태그에 추가
+- [ ] 컴포넌트 파일명과 `dev-tools-id` 값 일치
+- [ ] 기본 UI 요소는 흰색 배경 사용
+- [ ] 페이지는 레이아웃 컴포넌트 사용
+- [ ] TypeScript 타입은 `types/` 폴더에서 import
+
+### 타입 정의 시
+- [ ] 타입은 `types/` 폴더에 정의
+- [ ] 모델 타입은 `types/models/`에 위치
+- [ ] API 타입은 `types/api/`에 위치
+- [ ] export 키워드 사용
+
+### 레이아웃 사용 시
+- [ ] `components/layout/`의 컴포넌트 사용
+- [ ] 중복 레이아웃 코드 제거
+- [ ] 일관된 레이아웃 구조 유지
+
+### 디자인 일관성
 - [ ] 색상 팔레트 통일
 - [ ] 타이포그래피 일관성
 - [ ] 간격 시스템 적용
 - [ ] 버튼 스타일 통일
+- [ ] 모든 UI 요소 흰색 배경
 
 ### 사용성
 - [ ] 명확한 네비게이션
