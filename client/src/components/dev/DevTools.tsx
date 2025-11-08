@@ -115,12 +115,14 @@ export default function DevTools() {
   }, [hoveredElement])
 
   // Render component tree
-  const renderComponent = (component: DevToolsComponent) => {
+  const renderComponent = (component: DevToolsComponent, index: number = 0, parentId: string = '') => {
     const hasChildren = component.children.length > 0
     const marginLeft = component.depth * 20
+    // Create unique key by combining parent path with index
+    const uniqueKey = parentId ? `${parentId}.${index}` : `root-${index}`
 
     return (
-      <div key={component.id}>
+      <div key={uniqueKey}>
         <div
           className="flex items-center h-9 px-3 hover:bg-[#2a2a2a] cursor-pointer group transition-colors"
           style={{ marginLeft: `${marginLeft}px` }}
@@ -159,7 +161,7 @@ export default function DevTools() {
         {/* Children */}
         {hasChildren && component.isExpanded && (
           <div>
-            {component.children.map((child) => renderComponent(child))}
+            {component.children.map((child, childIndex) => renderComponent(child, childIndex, uniqueKey))}
           </div>
         )}
       </div>
@@ -169,19 +171,22 @@ export default function DevTools() {
   return (
     <>
       {/* Floating Button */}
-      {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-5 right-5 w-14 h-14 rounded-full bg-[#3a3a3a] hover:bg-[#4a4a4a] text-white shadow-lg flex items-center justify-center text-2xl transition-all z-[9999]"
-          title="Open DevTools"
-        >
-          🛠️
-        </button>
-      )}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`fixed left-5 top-[100px] w-14 h-14 rounded-full bg-[#3a3a3a] hover:bg-[#4a4a4a] text-white shadow-lg flex items-center justify-center text-2xl transition-all duration-300 ease-in-out z-[9999] ${
+          isOpen ? 'translate-x-[400px]' : 'translate-x-0'
+        }`}
+        title={isOpen ? "Close DevTools" : "Open DevTools"}
+      >
+        🛠️
+      </button>
 
       {/* DevTools Panel */}
-      {isOpen && (
-        <div className="fixed bottom-5 right-5 w-[400px] max-h-[80vh] bg-[#1a1a1a] border border-[#333] rounded-lg shadow-2xl flex flex-col z-[9999] overflow-hidden">
+      <div
+        className={`fixed left-0 top-[100px] w-[400px] max-h-[calc(100vh-120px)] bg-[#1a1a1a] border-r border-[#333] shadow-2xl flex flex-col z-[9998] overflow-hidden transition-transform duration-300 ease-in-out ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
           {/* Header */}
           <div className="flex items-center justify-between h-12 px-4 bg-[#1a1a1a] border-b border-[#333]">
             <h3 className="text-sm font-semibold text-[#e5e5e5]">DevTools</h3>
@@ -227,7 +232,7 @@ export default function DevTools() {
                 </div>
               ) : (
                 <div className="py-2">
-                  {components.map((component) => renderComponent(component))}
+                  {components.map((component, index) => renderComponent(component, index))}
                 </div>
               )}
             </div>
@@ -238,7 +243,6 @@ export default function DevTools() {
             {components.length > 0 && `${countComponents(components)} components found`}
           </div>
         </div>
-      )}
     </>
   )
 }

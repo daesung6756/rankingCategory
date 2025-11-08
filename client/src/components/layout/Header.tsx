@@ -56,6 +56,22 @@ export default function Header() {
             >
               랭킹
             </Link>
+            <Link
+              href="/search"
+              className={`text-sm font-medium transition-colors hover:text-primary-600 ${
+                isActive('/search') ? 'text-primary-600' : 'text-gray-700'
+              }`}
+            >
+              검색
+            </Link>
+            <Link
+              href="/my-posts"
+              className={`text-sm font-medium transition-colors hover:text-primary-600 ${
+                isActive('/my-posts') ? 'text-primary-600' : 'text-gray-700'
+              }`}
+            >
+              내 게시물
+            </Link>
           </nav>
 
           {/* Auth Buttons */}

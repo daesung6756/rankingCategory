@@ -1,12 +1,12 @@
 'use client'
 
-import { use } from 'react'
+import { use, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/MainLayout'
 import { Card, CardHeader, CardTitle, CardContent, Badge, Button } from '@/components/ui'
-import { usePost, useDeletePost } from '@/lib/api'
+import { usePost, useDeletePost, useToggleLike, useLikeStatus, useToggleBookmark, useBookmarkStatus } from '@/lib/api'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -18,8 +18,48 @@ export default function PostDetailPage({ params }: PageProps) {
   const { data: session } = useSession()
   const { data: postData, isLoading, error } = usePost(id)
   const deletePostMutation = useDeletePost()
+  const { data: likeStatus } = useLikeStatus(id)
+  const { data: bookmarkStatus } = useBookmarkStatus(id)
+  const toggleLikeMutation = useToggleLike(id)
+  const toggleBookmarkMutation = useToggleBookmark(id)
+
+  const [likesCount, setLikesCount] = useState(0)
 
   const post = postData?.post
+
+  // Update likes count when post loads
+  useState(() => {
+    if (post) {
+      setLikesCount(post.stats?.likes || 0)
+    }
+  })
+
+  const handleLike = async () => {
+    if (!session) {
+      alert('로그인이 필요합니다.')
+      return
+    }
+
+    try {
+      const result = await toggleLikeMutation.mutateAsync()
+      setLikesCount(result.likesCount)
+    } catch (error) {
+      console.error('Like toggle error:', error)
+    }
+  }
+
+  const handleBookmark = async () => {
+    if (!session) {
+      alert('로그인이 필요합니다.')
+      return
+    }
+
+    try {
+      await toggleBookmarkMutation.mutateAsync()
+    } catch (error) {
+      console.error('Bookmark toggle error:', error)
+    }
+  }
 
   const handleDelete = async () => {
     if (!confirm('정말로 이 게시물을 삭제하시겠습니까?')) {
@@ -99,21 +139,44 @@ export default function PostDetailPage({ params }: PageProps) {
           </div>
 
           {/* Actions */}
-          {isAuthor && (
-            <div className="flex gap-2">
-              <Link href={`/posts/${id}/edit`}>
-                <Button variant="secondary" size="sm">수정</Button>
-              </Link>
-              <Button 
-                variant="secondary" 
-                size="sm"
-                onClick={handleDelete}
-                disabled={deletePostMutation.isPending}
-              >
-                삭제
-              </Button>
-            </div>
-          )}
+          <div className="flex gap-2">
+            {/* Like & Bookmark Buttons */}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleLike}
+              disabled={toggleLikeMutation.isPending}
+              className={likeStatus?.isLiked ? 'text-red-500' : ''}
+            >
+              {likeStatus?.isLiked ? '❤️' : '🤍'} {likesCount}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleBookmark}
+              disabled={toggleBookmarkMutation.isPending}
+              className={bookmarkStatus?.isBookmarked ? 'text-yellow-500' : ''}
+            >
+              {bookmarkStatus?.isBookmarked ? '⭐' : '☆'}
+            </Button>
+
+            {/* Edit & Delete Buttons (Author Only) */}
+            {isAuthor && (
+              <>
+                <Link href={`/posts/${id}/edit`}>
+                  <Button variant="secondary" size="sm">수정</Button>
+                </Link>
+                <Button 
+                  variant="secondary" 
+                  size="sm"
+                  onClick={handleDelete}
+                  disabled={deletePostMutation.isPending}
+                >
+                  삭제
+                </Button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Score Card */}

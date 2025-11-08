@@ -3,6 +3,7 @@
 import { use, useState } from 'react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/MainLayout'
+import PostCard from '@/components/posts/PostCard'
 import { Card, CardHeader, CardTitle, CardContent, Badge, Button } from '@/components/ui'
 import { useCategory, usePosts } from '@/lib/api'
 
@@ -146,36 +147,7 @@ export default function CategoryDetailPage({ params }: PageProps) {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
               {posts.map((post) => (
-                <Link key={post._id} href={`/posts/${post._id}`}>
-                  <Card hover className="h-full">
-                    <CardHeader>
-                      <div className="flex items-start justify-between mb-2">
-                        <Badge variant="rank" rank={post.calculatedScore.rank}>
-                          {post.calculatedScore.rank}위
-                        </Badge>
-                        <div className="text-right">
-                          <div className="text-2xl font-bold text-primary-600">
-                            {post.calculatedScore.totalScore}
-                          </div>
-                          <div className="text-xs text-gray-500">점</div>
-                        </div>
-                      </div>
-                      <CardTitle className="line-clamp-2">{post.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-gray-600 line-clamp-3 mb-4">
-                        {post.content}
-                      </p>
-                      <div className="flex items-center justify-between text-xs text-gray-500">
-                        <span>{post.author.profile.displayName}</span>
-                        <div className="flex items-center gap-3">
-                          <span>❤️ {post.stats.likes}</span>
-                          <span>👁️ {post.stats.views}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                <PostCard key={post._id} post={post} />
               ))}
             </div>
 
