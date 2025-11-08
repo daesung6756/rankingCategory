@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import MainLayout from '@/components/layout/MainLayout'
 import { Input, Textarea, Button, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
 import { useCategories, usePost, useUpdatePost } from '@/lib/api'
+import { showError, showSuccess } from '@/lib/toast'
 
 export default function EditPostPage() {
   const router = useRouter()
@@ -120,10 +121,13 @@ export default function EditPostPage() {
         status: formData.status as 'draft' | 'published' | 'archived',
       })
 
+      showSuccess('게시물이 수정되었습니다.')
       // Success - redirect to post detail
       router.push(`/posts/${postId}`)
     } catch (err: any) {
-      setError(err.message || '게시물 수정 중 오류가 발생했습니다.')
+      const errorMessage = err.message || '게시물 수정 중 오류가 발생했습니다.'
+      setError(errorMessage)
+      showError(errorMessage)
     }
   }
 

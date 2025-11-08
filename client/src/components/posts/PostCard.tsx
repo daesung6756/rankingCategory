@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Card, CardHeader, CardTitle, CardContent, Badge } from '@/components/ui'
 import { useToggleLike, useLikeStatus, useToggleBookmark, useBookmarkStatus } from '@/lib/api'
+import { showError, showSuccess } from '@/lib/toast'
 import { useState } from 'react'
 
 interface PostCardProps {
@@ -40,7 +41,7 @@ export default function PostCard({ post, showCategory = false }: PostCardProps) 
     e.stopPropagation()
 
     if (!session) {
-      alert('로그인이 필요합니다.')
+      showError('로그인이 필요합니다.')
       return
     }
 
@@ -48,8 +49,9 @@ export default function PostCard({ post, showCategory = false }: PostCardProps) 
       const result = await toggleLikeMutation.mutateAsync()
       setIsLiked(result.isLiked)
       setLikesCount(result.likesCount)
-    } catch (error) {
-      console.error('Like toggle error:', error)
+      showSuccess(result.message)
+    } catch (error: any) {
+      showError(error.message || '좋아요 처리 중 오류가 발생했습니다.')
     }
   }
 
@@ -58,15 +60,16 @@ export default function PostCard({ post, showCategory = false }: PostCardProps) 
     e.stopPropagation()
 
     if (!session) {
-      alert('로그인이 필요합니다.')
+      showError('로그인이 필요합니다.')
       return
     }
 
     try {
       const result = await toggleBookmarkMutation.mutateAsync()
       setIsBookmarked(result.isBookmarked)
-    } catch (error) {
-      console.error('Bookmark toggle error:', error)
+      showSuccess(result.message)
+    } catch (error: any) {
+      showError(error.message || '북마크 처리 중 오류가 발생했습니다.')
     }
   }
 

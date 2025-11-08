@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from './providers';
 import DevTools from '@/components/dev/DevTools';
+import { Toaster } from '@/lib/toast';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,6 +33,7 @@ export default function RootLayout({
         <Providers>
           {children}
           <DevTools />
+          <Toaster />
         </Providers>
       </body>
     </html>

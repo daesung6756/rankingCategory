@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import MainLayout from '@/components/layout/MainLayout'
 import { Input, Textarea, Button, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
 import { useCategories, useCreatePost } from '@/lib/api'
+import { showError, showSuccess } from '@/lib/toast'
 
 export default function NewPostPage() {
   const router = useRouter()
@@ -80,10 +81,13 @@ export default function NewPostPage() {
         status: 'published',
       })
 
+      showSuccess('게시물이 작성되었습니다.')
       // Success - redirect to post detail
       router.push(`/posts/${result.post._id}`)
     } catch (err: any) {
-      setError(err.message || '게시물 작성 중 오류가 발생했습니다.')
+      const errorMessage = err.message || '게시물 작성 중 오류가 발생했습니다.'
+      setError(errorMessage)
+      showError(errorMessage)
     }
   }
 

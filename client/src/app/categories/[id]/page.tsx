@@ -4,7 +4,7 @@ import { use, useState } from 'react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/MainLayout'
 import PostCard from '@/components/posts/PostCard'
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button } from '@/components/ui'
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, LoadingScreen, CardSkeleton } from '@/components/ui'
 import { useCategory, usePosts } from '@/lib/api'
 
 interface PageProps {
@@ -34,9 +34,7 @@ export default function CategoryDetailPage({ params }: PageProps) {
   if (categoryLoading) {
     return (
       <MainLayout>
-        <div className="flex justify-center items-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-        </div>
+        <LoadingScreen message="카테고리를 불러오는 중..." />
       </MainLayout>
     )
   }
@@ -131,8 +129,8 @@ export default function CategoryDetailPage({ params }: PageProps) {
 
         {/* Posts Grid */}
         {postsLoading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <CardSkeleton count={6} />
           </div>
         ) : posts.length === 0 ? (
           <Card>

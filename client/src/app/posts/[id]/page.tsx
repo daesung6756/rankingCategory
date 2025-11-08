@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/MainLayout'
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button } from '@/components/ui'
+import Comments from '@/components/comments/Comments'
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, LoadingScreen } from '@/components/ui'
 import { usePost, useDeletePost, useToggleLike, useLikeStatus, useToggleBookmark, useBookmarkStatus } from '@/lib/api'
+import { showError, showSuccess, showPromise } from '@/lib/toast'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -36,28 +38,30 @@ export default function PostDetailPage({ params }: PageProps) {
 
   const handleLike = async () => {
     if (!session) {
-      alert('로그인이 필요합니다.')
+      showError('로그인이 필요합니다.')
       return
     }
 
     try {
       const result = await toggleLikeMutation.mutateAsync()
       setLikesCount(result.likesCount)
-    } catch (error) {
-      console.error('Like toggle error:', error)
+      showSuccess(result.message)
+    } catch (error: any) {
+      showError(error.message || '좋아요 처리 중 오류가 발생했습니다.')
     }
   }
 
   const handleBookmark = async () => {
     if (!session) {
-      alert('로그인이 필요합니다.')
+      showError('로그인이 필요합니다.')
       return
     }
 
     try {
-      await toggleBookmarkMutation.mutateAsync()
-    } catch (error) {
-      console.error('Bookmark toggle error:', error)
+      const result = await toggleBookmarkMutation.mutateAsync()
+      showSuccess(result.message)
+    } catch (error: any) {
+      showError(error.message || '북마크 처리 중 오류가 발생했습니다.')
     }
   }
 
@@ -67,19 +71,24 @@ export default function PostDetailPage({ params }: PageProps) {
     }
 
     try {
-      await deletePostMutation.mutateAsync(id)
+      await showPromise(
+        deletePostMutation.mutateAsync(id),
+        {
+          loading: '게시물 삭제 중...',
+          success: '게시물이 삭제되었습니다.',
+          error: '게시물 삭제에 실패했습니다.',
+        }
+      )
       router.push('/categories')
     } catch (err) {
-      alert('게시물 삭제에 실패했습니다.')
+      // Error already handled by toast
     }
   }
 
   if (isLoading) {
     return (
       <MainLayout>
-        <div className="flex justify-center items-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-        </div>
+        <LoadingScreen message="게시물을 불러오는 중..." />
       </MainLayout>
     )
   }
@@ -262,15 +271,10 @@ export default function PostDetailPage({ params }: PageProps) {
           </CardContent>
         </Card>
 
-        {/* Comments Section (Placeholder) */}
-        <Card>
-          <CardHeader>
-            <CardTitle>댓글 {post.stats.commentCount}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center py-8 text-gray-500">
-              댓글 기능은 추후 구현 예정입니다.
-            </div>
+        {/* Comments Section */}
+        <Card className="mb-8">
+          <CardContent className="py-6">
+            <Comments postId={id} />
           </CardContent>
         </Card>
 
