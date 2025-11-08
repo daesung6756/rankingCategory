@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/MainLayout'
 import Comments from '@/components/comments/Comments'
+import LazyImage from '@/components/common/LazyImage'
 import { Card, CardHeader, CardTitle, CardContent, Badge, Button, LoadingScreen } from '@/components/ui'
 import { usePost, useDeletePost, useToggleLike, useLikeStatus, useToggleBookmark, useBookmarkStatus } from '@/lib/api'
 import { showError, showSuccess, showPromise } from '@/lib/toast'
@@ -222,11 +223,13 @@ export default function PostDetailPage({ params }: PageProps) {
             {post.images && post.images.length > 0 && (
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
                 {post.images.map((image, index) => (
-                  <div key={index} className="rounded-lg overflow-hidden">
-                    <img 
+                  <div key={index} className="rounded-lg overflow-hidden relative h-64 md:h-96">
+                    <LazyImage
                       src={image.url} 
                       alt={image.alt || `이미지 ${index + 1}`}
-                      className="w-full h-auto"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      objectFit="contain"
                     />
                   </div>
                 ))}

@@ -4,6 +4,7 @@ import "./globals.css";
 import Providers from './providers';
 import DevTools from '@/components/dev/DevTools';
 import { Toaster } from '@/lib/toast';
+import { defaultMetadata } from '@/lib/seo';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,10 +16,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Ranking Category - 커뮤니티 랭킹 플랫폼",
-  description: "카테고리별로 게시물을 등록하고 평가하여 최고의 콘텐츠를 찾아보세요",
-};
+export const metadata: Metadata = defaultMetadata;
 
 export default function RootLayout({
   children,

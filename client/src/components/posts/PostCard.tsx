@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent, Badge } from '@/components/ui
 import { useToggleLike, useLikeStatus, useToggleBookmark, useBookmarkStatus } from '@/lib/api'
 import { showError, showSuccess } from '@/lib/toast'
 import { useState } from 'react'
+import LazyImage from '@/components/common/LazyImage'
 
 interface PostCardProps {
   post: any
@@ -103,11 +104,13 @@ export default function PostCard({ post, showCategory = false }: PostCardProps) 
         <CardContent>
           {/* Thumbnail Image */}
           {post.images && post.images.length > 0 && (
-            <div className="mb-4 rounded-lg overflow-hidden">
-              <img 
+            <div className="mb-4 rounded-lg overflow-hidden h-40 relative">
+              <LazyImage
                 src={post.images[0].url} 
                 alt={post.title}
-                className="w-full h-40 object-cover"
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                objectFit="cover"
               />
             </div>
           )}
