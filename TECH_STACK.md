@@ -284,6 +284,11 @@ npm install -D @testing-library/user-event jest-environment-jsdom
 npm install -D @playwright/test
 ```
 
+**API Testing: Supertest**
+```bash
+npm install -D supertest @types/supertest
+```
+
 ### Monitoring & Analytics
 **Vercel Analytics**
 ```bash
@@ -364,7 +369,7 @@ vercel
 
 ```
 rangking-category/
-├── client/                    # 사용자 사이트
+├── client/                   # 사용자 사이트
 │   ├── src/
 │   │   ├── app/              # Next.js App Router
 │   │   │   ├── (auth)/       # 인증 관련 페이지
@@ -395,17 +400,18 @@ rangking-category/
 ├── admin/                     # 관리자 사이트
 │   └── (client와 동일한 구조)
 │
-├── shared/                    # 공유 코드
+├── shared/                   # 공유 코드
 │   ├── types/                # 공통 타입
 │   ├── constants/            # 상수
-│   └── utils/                # 공통 유틸리티
+│   ├── utils/                # 공통 유틸리티
+│   └── middleware/           # 공통 미들웨어
 │
 ├── docs/                      # 문서
 │   ├── README.md
 │   ├── API_DOCUMENTATION.md
 │   └── DATABASE_SCHEMA.md
 │
-└── scripts/                   # 유틸리티 스크립트
+└── scripts/                  # 유틸리티 스크립트
     ├── seed-db.ts            # DB 시드 데이터
     └── migrate-db.ts         # 마이그레이션
 ```
@@ -469,7 +475,994 @@ NEXTAUTH_URL=
 
 ---
 
-## 9. 코드 작성 규칙
+## 9. 테스트 전략
+
+### 테스트 피라미드
+
+```
+       /\
+      /  \     E2E Tests (적음)
+     /    \    - Playwright
+    /------\   
+   /        \  Integration Tests (보통)
+  /          \ - API Tests
+ /------------\
+/              \ Unit Tests (많음)
+\              / - Jest + RTL
+ \------------/
+```
+
+### 단위 테스트 (Unit Tests)
+
+#### Jest 설정
+```javascript
+// jest.config.js
+const nextJest = require('next/jest')
+
+const createJestConfig = nextJest({
+  dir: './',
+})
+
+const customJestConfig = {
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  testEnvironment: 'jest-environment-jsdom',
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
+  collectCoverageFrom: [
+    'src/**/*.{js,jsx,ts,tsx}',
+    '!src/**/*.d.ts',
+    '!src/**/*.stories.tsx',
+    '!src/**/__tests__/**',
+  ],
+  coverageThreshold: {
+    global: {
+      branches: 70,
+      functions: 70,
+      lines: 70,
+      statements: 70,
+    },
+  },
+}
+
+module.exports = createJestConfig(customJestConfig)
+```
+
+```javascript
+// jest.setup.js
+import '@testing-library/jest-dom'
+
+// Mock IntersectionObserver
+global.IntersectionObserver = class IntersectionObserver {
+  constructor() {}
+  disconnect() {}
+  observe() {}
+  takeRecords() {
+    return []
+  }
+  unobserve() {}
+}
+```
+
+#### 컴포넌트 테스트
+```typescript
+// components/ui/Button.test.tsx
+import { render, screen, fireEvent } from '@testing-library/react'
+import Button from './Button'
+
+describe('Button Component', () => {
+  it('renders button with text', () => {
+    render(<Button>Click me</Button>)
+    expect(screen.getByText('Click me')).toBeInTheDocument()
+  })
+
+  it('calls onClick when clicked', () => {
+    const handleClick = jest.fn()
+    render(<Button onClick={handleClick}>Click me</Button>)
+    
+    fireEvent.click(screen.getByText('Click me'))
+    expect(handleClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('applies primary variant styles', () => {
+    render(<Button variant="primary">Primary</Button>)
+    const button = screen.getByText('Primary')
+    expect(button).toHaveClass('border-primary-500')
+  })
+
+  it('is disabled when disabled prop is true', () => {
+    render(<Button disabled>Disabled</Button>)
+    expect(screen.getByText('Disabled')).toBeDisabled()
+  })
+
+  it('has dev-tools-id attribute', () => {
+    const { container } = render(<Button>Test</Button>)
+    const button = container.querySelector('[dev-tools-id="Button"]')
+    expect(button).toBeInTheDocument()
+  })
+})
+```
+
+#### Hook 테스트
+```typescript
+// hooks/useAuth.test.ts
+import { renderHook, act } from '@testing-library/react'
+import { useAuth } from './useAuth'
+
+describe('useAuth Hook', () => {
+  it('should initialize with null user', () => {
+    const { result } = renderHook(() => useAuth())
+    expect(result.current.user).toBeNull()
+  })
+
+  it('should login user', async () => {
+    const { result } = renderHook(() => useAuth())
+    
+    await act(async () => {
+      await result.current.login('test@example.com', 'password')
+    })
+
+    expect(result.current.user).not.toBeNull()
+    expect(result.current.user?.email).toBe('test@example.com')
+  })
+
+  it('should logout user', async () => {
+    const { result } = renderHook(() => useAuth())
+    
+    await act(async () => {
+      await result.current.login('test@example.com', 'password')
+    })
+    
+    expect(result.current.user).not.toBeNull()
+
+    await act(async () => {
+      await result.current.logout()
+    })
+
+    expect(result.current.user).toBeNull()
+  })
+})
+```
+
+#### 유틸리티 함수 테스트
+```typescript
+// lib/utils/calculateScore.test.ts
+import { calculateScore } from './calculateScore'
+
+describe('calculateScore', () => {
+  const scoringCriteria = [
+    { criteriaId: 'taste', weight: 10 },
+    { criteriaId: 'service', weight: 7 },
+    { criteriaId: 'atmosphere', weight: 5 },
+  ]
+
+  it('calculates weighted average correctly', () => {
+    const scores = { taste: 10, service: 8, atmosphere: 6 }
+    const result = calculateScore(scores, scoringCriteria)
+    
+    // (10*10 + 8*7 + 6*5) / (10+7+5) = 186 / 22 = 8.45
+    expect(result).toBeCloseTo(8.45, 2)
+  })
+
+  it('handles missing scores', () => {
+    const scores = { taste: 10, service: 8 }
+    const result = calculateScore(scores, scoringCriteria)
+    
+    expect(result).toBeGreaterThan(0)
+  })
+
+  it('returns 0 for empty scores', () => {
+    const scores = {}
+    const result = calculateScore(scores, scoringCriteria)
+    
+    expect(result).toBe(0)
+  })
+})
+```
+
+### 통합 테스트 (Integration Tests)
+
+#### API 통합 테스트
+```typescript
+// app/api/posts/route.test.ts
+import { POST, GET } from './route'
+import { NextRequest } from 'next/server'
+import { connectDB, disconnectDB } from '@/lib/db/mongodb'
+
+describe('Posts API', () => {
+  beforeAll(async () => {
+    await connectDB()
+  })
+
+  afterAll(async () => {
+    await disconnectDB()
+  })
+
+  describe('POST /api/posts', () => {
+    it('creates a new post', async () => {
+      const mockRequest = new NextRequest('http://localhost:3000/api/posts', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Test Post',
+          content: 'Test Content',
+          categoryId: '507f1f77bcf86cd799439011',
+          scores: { taste: 9, service: 8, atmosphere: 7 }
+        })
+      })
+
+      const response = await POST(mockRequest)
+      const data = await response.json()
+
+      expect(response.status).toBe(201)
+      expect(data.title).toBe('Test Post')
+      expect(data.calculatedScore.totalScore).toBeGreaterThan(0)
+    })
+
+    it('returns 400 for invalid data', async () => {
+      const mockRequest = new NextRequest('http://localhost:3000/api/posts', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: '', // Invalid empty title
+        })
+      })
+
+      const response = await POST(mockRequest)
+      expect(response.status).toBe(400)
+    })
+
+    it('returns 401 for unauthenticated user', async () => {
+      const mockRequest = new NextRequest('http://localhost:3000/api/posts', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Test Post',
+          content: 'Test Content',
+        })
+      })
+
+      const response = await POST(mockRequest)
+      expect(response.status).toBe(401)
+    })
+  })
+
+  describe('GET /api/posts', () => {
+    it('returns posts list', async () => {
+      const mockRequest = new NextRequest('http://localhost:3000/api/posts')
+      const response = await GET(mockRequest)
+      const data = await response.json()
+
+      expect(response.status).toBe(200)
+      expect(Array.isArray(data.posts)).toBe(true)
+      expect(data.pagination).toBeDefined()
+    })
+
+    it('filters posts by category', async () => {
+      const mockRequest = new NextRequest(
+        'http://localhost:3000/api/posts?categoryId=507f1f77bcf86cd799439011'
+      )
+      const response = await GET(mockRequest)
+      const data = await response.json()
+
+      expect(response.status).toBe(200)
+      data.posts.forEach((post: any) => {
+        expect(post.categoryId).toBe('507f1f77bcf86cd799439011')
+      })
+    })
+  })
+})
+```
+
+#### Supertest를 사용한 API 테스트
+```typescript
+// __tests__/api/posts.integration.test.ts
+import request from 'supertest'
+import { createServer } from 'http'
+import { parse } from 'url'
+import next from 'next'
+
+const app = next({ dev: true, dir: '.' })
+const handle = app.getRequestHandler()
+
+describe('Posts API Integration', () => {
+  let server: any
+
+  beforeAll(async () => {
+    await app.prepare()
+    server = createServer((req, res) => {
+      const parsedUrl = parse(req.url!, true)
+      handle(req, res, parsedUrl)
+    })
+  })
+
+  afterAll(() => {
+    server.close()
+  })
+
+  it('GET /api/posts returns posts', async () => {
+    const response = await request(server)
+      .get('/api/posts')
+      .expect(200)
+
+    expect(response.body.posts).toBeDefined()
+    expect(Array.isArray(response.body.posts)).toBe(true)
+  })
+
+  it('POST /api/posts creates a post', async () => {
+    const newPost = {
+      title: 'Integration Test Post',
+      content: 'Content',
+      categoryId: '507f1f77bcf86cd799439011',
+      scores: { taste: 9 }
+    }
+
+    const response = await request(server)
+      .post('/api/posts')
+      .set('Authorization', 'Bearer valid-token')
+      .send(newPost)
+      .expect(201)
+
+    expect(response.body.title).toBe(newPost.title)
+  })
+})
+```
+
+#### 데이터베이스 통합 테스트
+```typescript
+// lib/db/repositories/post.test.ts
+import { PostRepository } from './post'
+import { connectDB, disconnectDB, clearDB } from '@/lib/db/test-utils'
+
+describe('PostRepository', () => {
+  let postRepo: PostRepository
+
+  beforeAll(async () => {
+    await connectDB()
+    postRepo = new PostRepository()
+  })
+
+  afterAll(async () => {
+    await disconnectDB()
+  })
+
+  beforeEach(async () => {
+    await clearDB()
+  })
+
+  it('creates and retrieves a post', async () => {
+    const postData = {
+      title: 'Test Post',
+      content: 'Content',
+      categoryId: '507f1f77bcf86cd799439011',
+      authorId: '507f1f77bcf86cd799439012',
+      scores: { taste: 9 }
+    }
+
+    const createdPost = await postRepo.create(postData)
+    expect(createdPost._id).toBeDefined()
+
+    const retrievedPost = await postRepo.findById(createdPost._id)
+    expect(retrievedPost?.title).toBe(postData.title)
+  })
+
+  it('updates post scores and recalculates ranking', async () => {
+    const post = await postRepo.create({
+      title: 'Test',
+      categoryId: '507f1f77bcf86cd799439011',
+      scores: { taste: 5 }
+    })
+
+    await postRepo.updateScores(post._id, { taste: 10 })
+    
+    const updated = await postRepo.findById(post._id)
+    expect(updated?.scores.taste).toBe(10)
+    expect(updated?.calculatedScore.totalScore).toBeGreaterThan(5)
+  })
+})
+```
+
+### E2E 테스트 (End-to-End Tests)
+
+#### Playwright 설정
+```typescript
+// playwright.config.ts
+import { defineConfig, devices } from '@playwright/test'
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  reporter: 'html',
+  use: {
+    baseURL: 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
+
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+    },
+    {
+      name: 'Mobile Chrome',
+      use: { ...devices['Pixel 5'] },
+    },
+  ],
+
+  webServer: {
+    command: 'npm run dev',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+  },
+})
+```
+
+#### E2E 테스트 예시
+```typescript
+// e2e/auth.spec.ts
+import { test, expect } from '@playwright/test'
+
+test.describe('Authentication Flow', () => {
+  test('user can sign up', async ({ page }) => {
+    await page.goto('/register')
+    
+    await page.fill('input[name="username"]', 'testuser')
+    await page.fill('input[name="email"]', 'test@example.com')
+    await page.fill('input[name="password"]', 'password123')
+    
+    await page.click('button[type="submit"]')
+    
+    await expect(page).toHaveURL('/dashboard')
+    await expect(page.locator('text=Welcome')).toBeVisible()
+  })
+
+  test('user can login', async ({ page }) => {
+    await page.goto('/login')
+    
+    await page.fill('input[name="email"]', 'test@example.com')
+    await page.fill('input[name="password"]', 'password123')
+    
+    await page.click('button[type="submit"]')
+    
+    await expect(page).toHaveURL('/dashboard')
+  })
+
+  test('shows error for invalid credentials', async ({ page }) => {
+    await page.goto('/login')
+    
+    await page.fill('input[name="email"]', 'wrong@example.com')
+    await page.fill('input[name="password"]', 'wrongpassword')
+    
+    await page.click('button[type="submit"]')
+    
+    await expect(page.locator('text=Invalid credentials')).toBeVisible()
+  })
+})
+```
+
+```typescript
+// e2e/post-creation.spec.ts
+import { test, expect } from '@playwright/test'
+
+test.describe('Post Creation', () => {
+  test.beforeEach(async ({ page }) => {
+    // Login first
+    await page.goto('/login')
+    await page.fill('input[name="email"]', 'test@example.com')
+    await page.fill('input[name="password"]', 'password123')
+    await page.click('button[type="submit"]')
+    await page.waitForURL('/dashboard')
+  })
+
+  test('creates a new post', async ({ page }) => {
+    await page.goto('/posts/new')
+    
+    // Fill form
+    await page.fill('input[name="title"]', 'Test Post Title')
+    await page.fill('textarea[name="content"]', 'Test post content')
+    await page.selectOption('select[name="categoryId"]', 'restaurant')
+    
+    // Fill scores
+    await page.fill('input[name="scores.taste"]', '9')
+    await page.fill('input[name="scores.service"]', '8')
+    await page.fill('input[name="scores.atmosphere"]', '7')
+    
+    // Submit
+    await page.click('button[type="submit"]')
+    
+    // Verify redirect and content
+    await expect(page).toHaveURL(/\/posts\/[a-z0-9]+/)
+    await expect(page.locator('h1')).toContainText('Test Post Title')
+    await expect(page.locator('text=9.0')).toBeVisible() // Score display
+  })
+
+  test('validates required fields', async ({ page }) => {
+    await page.goto('/posts/new')
+    
+    await page.click('button[type="submit"]')
+    
+    await expect(page.locator('text=Title is required')).toBeVisible()
+    await expect(page.locator('text=Content is required')).toBeVisible()
+  })
+})
+```
+
+```typescript
+// e2e/ranking.spec.ts
+import { test, expect } from '@playwright/test'
+
+test.describe('Ranking System', () => {
+  test('displays posts in ranking order', async ({ page }) => {
+    await page.goto('/categories/restaurant')
+    
+    // Get all rank badges
+    const ranks = await page.locator('[data-rank]').allTextContents()
+    
+    // Verify they are in ascending order
+    for (let i = 0; i < ranks.length - 1; i++) {
+      const current = parseInt(ranks[i])
+      const next = parseInt(ranks[i + 1])
+      expect(current).toBeLessThan(next)
+    }
+  })
+
+  test('filters by time period', async ({ page }) => {
+    await page.goto('/categories/restaurant')
+    
+    // Click weekly filter
+    await page.click('button:has-text("주간")')
+    await page.waitForLoadState('networkidle')
+    
+    // Verify URL updated
+    expect(page.url()).toContain('period=week')
+    
+    // Verify content loaded
+    await expect(page.locator('[dev-tools-id="PostCard"]').first()).toBeVisible()
+  })
+
+  test('shows post details with scores', async ({ page }) => {
+    await page.goto('/categories/restaurant')
+    
+    // Click first post
+    await page.locator('[dev-tools-id="PostCard"]').first().click()
+    
+    // Verify score details are visible
+    await expect(page.locator('text=맛:')).toBeVisible()
+    await expect(page.locator('text=서비스:')).toBeVisible()
+    await expect(page.locator('text=분위기:')).toBeVisible()
+  })
+})
+```
+
+### 테스트 헬퍼 유틸리티
+
+```typescript
+// lib/test-utils/db.ts
+import mongoose from 'mongoose'
+import { MongoMemoryServer } from 'mongodb-memory-server'
+
+let mongoServer: MongoMemoryServer
+
+export async function connectDB() {
+  mongoServer = await MongoMemoryServer.create()
+  const uri = mongoServer.getUri()
+  await mongoose.connect(uri)
+}
+
+export async function disconnectDB() {
+  await mongoose.disconnect()
+  await mongoServer.stop()
+}
+
+export async function clearDB() {
+  const collections = mongoose.connection.collections
+  for (const key in collections) {
+    await collections[key].deleteMany({})
+  }
+}
+```
+
+```typescript
+// lib/test-utils/fixtures.ts
+export const mockUser = {
+  _id: '507f1f77bcf86cd799439011',
+  username: 'testuser',
+  email: 'test@example.com',
+  role: 'user',
+  profile: {
+    displayName: 'Test User',
+    avatar: '/avatar.jpg',
+  },
+}
+
+export const mockCategory = {
+  _id: '507f1f77bcf86cd799439012',
+  name: '맛집 순위',
+  slug: 'restaurant',
+  scoringCriteria: [
+    { criteriaId: 'taste', name: '맛', weight: 10, maxScore: 10 },
+    { criteriaId: 'service', name: '서비스', weight: 7, maxScore: 10 },
+  ],
+}
+
+export const mockPost = {
+  _id: '507f1f77bcf86cd799439013',
+  title: 'Test Post',
+  content: 'Test Content',
+  categoryId: mockCategory._id,
+  authorId: mockUser._id,
+  scores: { taste: 9, service: 8 },
+  calculatedScore: { totalScore: 8.5, rank: 1 },
+}
+```
+
+### 테스트 구조
+
+```
+__tests__/
+├── unit/                        # 단위 테스트
+│   ├── components/
+│   │   ├── ui/
+│   │   │   ├── Button.test.tsx
+│   │   │   ├── Card.test.tsx
+│   │   │   └── Input.test.tsx
+│   │   ├── post/
+│   │   └── category/
+│   ├── hooks/
+│   │   ├── useAuth.test.ts
+│   │   └── usePosts.test.ts
+│   └── lib/
+│       ├── utils/
+│       └── validations/
+│
+├── integration/                 # 통합 테스트
+│   ├── api/
+│   │   ├── auth.test.ts
+│   │   ├── posts.test.ts
+│   │   └── categories.test.ts
+│   └── db/
+│       ├── repositories/
+│       └── models/
+│
+└── e2e/                         # E2E 테스트
+    ├── auth.spec.ts
+    ├── post-creation.spec.ts
+    ├── ranking.spec.ts
+    └── admin.spec.ts
+
+lib/
+└── test-utils/
+    ├── db.ts                    # DB 테스트 헬퍼
+    ├── fixtures.ts              # Mock 데이터
+    ├── render.tsx               # 커스텀 render
+    └── setup.ts                 # 테스트 설정
+```
+
+## 10. 미들웨어 (Middleware)
+
+### Next.js Middleware
+미들웨어는 요청이 완료되기 전에 실행되는 코드로, 인증, 리다이렉트, 로깅 등에 사용됩니다.
+
+#### 기본 설정
+```typescript
+// middleware.ts (프로젝트 루트)
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+export function middleware(request: NextRequest) {
+  // 미들웨어 로직
+  return NextResponse.next()
+}
+
+// 미들웨어가 실행될 경로 설정
+export const config = {
+  matcher: [
+    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+  ]
+}
+```
+
+#### 인증 미들웨어
+```typescript
+// middleware.ts
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { getToken } from 'next-auth/jwt'
+
+export async function middleware(request: NextRequest) {
+  const token = await getToken({ 
+    req: request,
+    secret: process.env.NEXTAUTH_SECRET 
+  })
+
+  const { pathname } = request.nextUrl
+
+  // 인증이 필요한 페이지
+  const protectedPaths = ['/dashboard', '/profile', '/posts/new']
+  const isProtectedPath = protectedPaths.some(path => pathname.startsWith(path))
+
+  // 로그인하지 않은 사용자가 보호된 페이지 접근 시 리다이렉트
+  if (isProtectedPath && !token) {
+    const url = new URL('/login', request.url)
+    url.searchParams.set('callbackUrl', pathname)
+    return NextResponse.redirect(url)
+  }
+
+  // 관리자 페이지 접근 제어
+  if (pathname.startsWith('/admin')) {
+    if (!token || token.role !== 'admin') {
+      return NextResponse.redirect(new URL('/', request.url))
+    }
+  }
+
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: [
+    '/dashboard/:path*',
+    '/profile/:path*',
+    '/posts/new',
+    '/admin/:path*'
+  ]
+}
+```
+
+#### Rate Limiting 미들웨어
+```typescript
+// lib/middleware/rateLimit.ts
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+const rateLimit = new Map<string, { count: number; resetTime: number }>()
+
+export function rateLimitMiddleware(request: NextRequest) {
+  const ip = request.ip || request.headers.get('x-forwarded-for') || 'unknown'
+  const now = Date.now()
+  const limit = 100 // 분당 요청 수
+  const windowMs = 60 * 1000 // 1분
+
+  const record = rateLimit.get(ip)
+
+  if (!record || now > record.resetTime) {
+    rateLimit.set(ip, { count: 1, resetTime: now + windowMs })
+    return null
+  }
+
+  if (record.count >= limit) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429 }
+    )
+  }
+
+  record.count++
+  return null
+}
+```
+
+#### 로깅 미들웨어
+```typescript
+// middleware.ts
+export function middleware(request: NextRequest) {
+  const start = Date.now()
+  
+  console.log({
+    method: request.method,
+    url: request.url,
+    userAgent: request.headers.get('user-agent'),
+    timestamp: new Date().toISOString()
+  })
+
+  const response = NextResponse.next()
+
+  // 응답 헤더에 처리 시간 추가
+  const duration = Date.now() - start
+  response.headers.set('x-response-time', `${duration}ms`)
+
+  return response
+}
+```
+
+#### CORS 미들웨어
+```typescript
+// middleware.ts
+export function middleware(request: NextRequest) {
+  const response = NextResponse.next()
+
+  // CORS 헤더 추가
+  response.headers.set('Access-Control-Allow-Origin', '*')
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+
+  // Preflight 요청 처리
+  if (request.method === 'OPTIONS') {
+    return new NextResponse(null, { status: 200, headers: response.headers })
+  }
+
+  return response
+}
+```
+
+### API 미들웨어
+
+API 라우트에서 사용하는 미들웨어 패턴입니다.
+
+#### 인증 미들웨어
+```typescript
+// lib/middleware/auth.ts
+import { NextApiRequest, NextApiResponse } from 'next'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/app/api/auth/[...nextauth]/route'
+
+export async function withAuth(
+  handler: Function,
+  options?: { requiredRole?: string }
+) {
+  return async (req: NextApiRequest, res: NextApiResponse) => {
+    const session = await getServerSession(req, res, authOptions)
+
+    if (!session) {
+      return res.status(401).json({ error: 'Unauthorized' })
+    }
+
+    if (options?.requiredRole && session.user.role !== options.requiredRole) {
+      return res.status(403).json({ error: 'Forbidden' })
+    }
+
+    // session을 req에 추가
+    (req as any).session = session
+
+    return handler(req, res)
+  }
+}
+
+// 사용 예시
+// app/api/posts/route.ts
+import { withAuth } from '@/lib/middleware/auth'
+
+export const POST = withAuth(async (req: NextApiRequest, res: NextApiResponse) => {
+  const session = (req as any).session
+  // 게시물 생성 로직...
+})
+```
+
+#### 검증 미들웨어
+```typescript
+// lib/middleware/validation.ts
+import { z } from 'zod'
+import { NextRequest, NextResponse } from 'next/server'
+
+export function withValidation<T extends z.ZodType>(schema: T) {
+  return async (
+    handler: (req: NextRequest, validatedData: z.infer<T>) => Promise<NextResponse>
+  ) => {
+    return async (req: NextRequest) => {
+      try {
+        const body = await req.json()
+        const validatedData = schema.parse(body)
+        return handler(req, validatedData)
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          return NextResponse.json(
+            { error: 'Validation failed', details: error.errors },
+            { status: 400 }
+          )
+        }
+        return NextResponse.json(
+          { error: 'Invalid request' },
+          { status: 400 }
+        )
+      }
+    }
+  }
+}
+
+// 사용 예시
+import { withValidation } from '@/lib/middleware/validation'
+import { postSchema } from '@/lib/validations/post'
+
+export const POST = withValidation(postSchema)(async (req, validatedData) => {
+  // validatedData는 타입 안전
+  const post = await createPost(validatedData)
+  return NextResponse.json(post)
+})
+```
+
+#### 에러 핸들링 미들웨어
+```typescript
+// lib/middleware/errorHandler.ts
+import { NextResponse } from 'next/server'
+
+export function withErrorHandler(handler: Function) {
+  return async (...args: any[]) => {
+    try {
+      return await handler(...args)
+    } catch (error: any) {
+      console.error('API Error:', error)
+
+      // 커스텀 에러 처리
+      if (error.name === 'ValidationError') {
+        return NextResponse.json(
+          { error: error.message },
+          { status: 400 }
+        )
+      }
+
+      if (error.name === 'UnauthorizedError') {
+        return NextResponse.json(
+          { error: 'Unauthorized' },
+          { status: 401 }
+        )
+      }
+
+      // 기본 에러
+      return NextResponse.json(
+        { error: 'Internal Server Error' },
+        { status: 500 }
+      )
+    }
+  }
+}
+```
+
+#### 미들웨어 체이닝
+```typescript
+// lib/middleware/compose.ts
+export function compose(...middlewares: Function[]) {
+  return (handler: Function) => {
+    return middlewares.reduceRight(
+      (next, middleware) => middleware(next),
+      handler
+    )
+  }
+}
+
+// 사용 예시
+import { compose } from '@/lib/middleware/compose'
+import { withAuth } from '@/lib/middleware/auth'
+import { withValidation } from '@/lib/middleware/validation'
+import { withErrorHandler } from '@/lib/middleware/errorHandler'
+import { postSchema } from '@/lib/validations/post'
+
+export const POST = compose(
+  withErrorHandler,
+  withAuth,
+  withValidation(postSchema)
+)(async (req, validatedData) => {
+  // 모든 미들웨어를 통과한 후 실행
+  const post = await createPost(validatedData)
+  return NextResponse.json(post)
+})
+```
+
+### 미들웨어 구조 예시
+
+```
+shared/
+└── middleware/
+    ├── auth.ts              # 인증 미들웨어
+    ├── validation.ts        # 검증 미들웨어
+    ├── rateLimit.ts         # Rate limiting
+    ├── errorHandler.ts      # 에러 핸들링
+    ├── logger.ts            # 로깅
+    ├── cors.ts              # CORS 설정
+    └── compose.ts           # 미들웨어 조합
+
+client/
+└── middleware.ts            # Next.js 미들웨어 (라우트 레벨)
+```
+
+## 11. 코드 작성 규칙
 
 ### TypeScript 타입 관리
 모든 TypeScript 타입은 `types/` 폴더에서 중앙 관리합니다.
@@ -650,7 +1643,7 @@ export default function PostPage({ params }: { params: { id: string } }) {
 }
 ```
 
-## 10. 개발 워크플로우
+## 12. 개발 워크플로우
 
 ### 1. 로컬 개발 시작
 ```bash
@@ -693,7 +1686,7 @@ git push origin feature/new-feature
 
 ---
 
-### 11. 유용한 npm Scripts
+## 13. 유용한 npm Scripts
 
 ```json
 {
@@ -705,9 +1698,17 @@ git push origin feature/new-feature
     "lint:fix": "next lint --fix",
     "format": "prettier --write .",
     "type-check": "tsc --noEmit",
+    
     "test": "jest",
     "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:unit": "jest __tests__/unit",
+    "test:integration": "jest __tests__/integration",
     "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:all": "npm run test && npm run test:e2e",
+    
     "db:seed": "ts-node scripts/seed-db.ts",
     "db:migrate": "ts-node scripts/migrate-db.ts",
     "check-dev-tools": "grep -r 'dev-tools-id' src/components --include='*.tsx'"
