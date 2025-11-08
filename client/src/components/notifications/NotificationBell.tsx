@@ -116,7 +116,7 @@ export default function NotificationBell() {
           />
 
           {/* Notification Panel */}
-          <div className="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-20 max-h-[32rem] flex flex-col">
+          <div className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-xl border border-gray-200 z-20 max-h-128 flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <h3 className="font-semibold text-gray-900">알림</h3>
@@ -144,21 +144,21 @@ export default function NotificationBell() {
                       key={notification._id}
                       href={`/posts/${notification.post?._id}`}
                       onClick={() => handleNotificationClick(notification._id, notification.post?._id)}
-                      className={`block p-4 hover:bg-gray-50 transition-colors ${
+                      className={`block p-3 sm:p-4 hover:bg-gray-50 transition-colors ${
                         !notification.isRead ? 'bg-blue-50' : ''
                       }`}
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-2 sm:gap-3">
                         {/* Avatar */}
-                        <div className="flex-shrink-0">
+                        <div className="shrink-0">
                           {notification.sender?.profile?.avatar ? (
                             <img
                               src={notification.sender.profile.avatar}
                               alt=""
-                              className="w-10 h-10 rounded-full object-cover"
+                              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-semibold">
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-semibold text-sm">
                               {notification.sender?.username?.[0]?.toUpperCase() || '?'}
                             </div>
                           )}
@@ -166,11 +166,11 @@ export default function NotificationBell() {
 
                         {/* Content */}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-900">
+                          <p className="text-xs sm:text-sm text-gray-900 break-words">
                             {getNotificationText(notification)}
                           </p>
                           {notification.post && (
-                            <p className="text-sm text-gray-600 truncate mt-1">
+                            <p className="text-xs sm:text-sm text-gray-600 truncate mt-1">
                               {notification.post.title}
                             </p>
                           )}
@@ -186,7 +186,7 @@ export default function NotificationBell() {
                         <button
                           onClick={(e) => handleDelete(e, notification._id)}
                           disabled={deleteNotificationMutation.isPending}
-                          className="flex-shrink-0 p-1 text-gray-400 hover:text-red-600 transition-colors"
+                          className="shrink-0 p-1 text-gray-400 hover:text-red-600 transition-colors"
                           aria-label="삭제"
                         >
                           <svg

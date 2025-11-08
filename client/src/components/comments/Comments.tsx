@@ -115,17 +115,17 @@ export default function Comments({ postId }: CommentsProps) {
     return (
       <div
         key={comment._id}
-        className={`${isReply ? 'ml-12 border-l-2 border-gray-200 pl-4' : ''}`}
+        className={`${isReply ? 'ml-4 sm:ml-8 md:ml-12 border-l-2 border-gray-200 pl-2 sm:pl-3 md:pl-4' : ''}`}
       >
-        <div className="bg-white rounded-lg p-4 mb-3">
+        <div className="bg-white rounded-lg p-3 sm:p-4 mb-3">
           {/* Author & Time */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs sm:text-sm font-medium">
                 {comment.author.profile.displayName[0]}
               </div>
               <div>
-                <div className="text-sm font-medium text-gray-900">
+                <div className="text-xs sm:text-sm font-medium text-gray-900">
                   {comment.author.profile.displayName}
                 </div>
                 <div className="text-xs text-gray-500">
@@ -143,13 +143,13 @@ export default function Comments({ postId }: CommentsProps) {
                     setEditingId(comment._id)
                     setEditContent(comment.content)
                   }}
-                  className="text-xs text-gray-500 hover:text-gray-700"
+                  className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
                 >
                   수정
                 </button>
                 <button
                   onClick={() => handleDelete(comment._id)}
-                  className="text-xs text-gray-500 hover:text-red-600"
+                  className="text-xs text-gray-500 hover:text-red-600 px-2 py-1"
                 >
                   삭제
                 </button>
@@ -163,7 +163,7 @@ export default function Comments({ postId }: CommentsProps) {
               <Textarea
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
-                className="text-sm"
+                className="text-xs sm:text-sm"
               />
               <div className="flex gap-2">
                 <Button
@@ -187,13 +187,13 @@ export default function Comments({ postId }: CommentsProps) {
             </div>
           ) : (
             <>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap mb-2">
+              <p className="text-xs sm:text-sm text-gray-700 whitespace-pre-wrap mb-2">
                 {comment.content}
               </p>
               {!isReply && session && (
                 <button
                   onClick={() => setReplyingTo(comment._id)}
-                  className="text-xs text-primary-600 hover:text-primary-700"
+                  className="text-xs text-primary-600 hover:text-primary-700 px-2 py-1"
                 >
                   답글
                 </button>

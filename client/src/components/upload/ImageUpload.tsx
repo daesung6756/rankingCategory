@@ -122,7 +122,7 @@ export default function ImageUpload({
 
       {preview ? (
         <div className="relative">
-          <div className={`relative ${type === 'profile' ? 'w-40 h-40' : 'w-full h-64'} rounded-lg overflow-hidden`}>
+          <div className={`relative ${type === 'profile' ? 'w-32 h-32 sm:w-40 sm:h-40' : 'w-full h-48 sm:h-64'} rounded-lg overflow-hidden`}>
             <Image
               src={preview}
               alt="Preview"
@@ -135,7 +135,7 @@ export default function ImageUpload({
               type="button"
               onClick={handleButtonClick}
               disabled={uploading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+              className="flex-1 sm:flex-initial px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm sm:text-base"
             >
               변경
             </button>
@@ -143,7 +143,7 @@ export default function ImageUpload({
               type="button"
               onClick={handleRemove}
               disabled={uploading}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+              className="flex-1 sm:flex-initial px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm sm:text-base"
             >
               제거
             </button>
@@ -157,23 +157,24 @@ export default function ImageUpload({
           onDrop={handleDrop}
           onClick={handleButtonClick}
           className={`
-            ${type === 'profile' ? 'w-40 h-40' : 'w-full h-64'}
+            ${type === 'profile' ? 'w-32 h-32 sm:w-40 sm:h-40' : 'w-full h-48 sm:h-64'}
             border-2 border-dashed rounded-lg
             flex flex-col items-center justify-center
             cursor-pointer transition-colors
             ${dragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'}
             ${uploading ? 'opacity-50 cursor-not-allowed' : ''}
+            active:scale-98
           `}
         >
           {uploading ? (
             <div className="flex flex-col items-center">
               <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-2"></div>
-              <p className="text-sm text-gray-600">업로드 중...</p>
+              <p className="text-xs sm:text-sm text-gray-600">업로드 중...</p>
             </div>
           ) : (
-            <div className="flex flex-col items-center">
+            <div className="flex flex-col items-center px-4">
               <svg
-                className="w-12 h-12 text-gray-400 mb-2"
+                className="w-10 h-10 sm:w-12 sm:h-12 text-gray-400 mb-2"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -185,10 +186,10 @@ export default function ImageUpload({
                   d="M12 4v16m8-8H4"
                 />
               </svg>
-              <p className="text-sm text-gray-600 mb-1">
+              <p className="text-xs sm:text-sm text-gray-600 mb-1 text-center">
                 클릭하거나 드래그하여 이미지 업로드
               </p>
-              <p className="text-xs text-gray-500">최대 5MB, JPG/PNG/GIF/WebP</p>
+              <p className="text-xs text-gray-500 text-center">최대 5MB, JPG/PNG/GIF/WebP</p>
             </div>
           )}
         </div>
