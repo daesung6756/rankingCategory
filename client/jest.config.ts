@@ -30,6 +30,11 @@ const config: Config = {
     '**/__tests__/**/*.[jt]s?(x)',
     '**/?(*.)+(spec|test).[jt]s?(x)',
   ],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '/.next/',
+    '/e2e/', // Playwright E2E tests
+  ],
   moduleDirectories: ['node_modules', '<rootDir>/'],
 }
 
