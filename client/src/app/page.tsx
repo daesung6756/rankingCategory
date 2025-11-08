@@ -1,8 +1,30 @@
+'use client'
+
 import Link from 'next/link'
 import { Card, CardHeader, CardTitle, CardContent, Badge } from '@/components/ui'
 import MainLayout from '@/components/layout/MainLayout'
+import { useCategories, usePosts, useRanking } from '@/lib/api'
 
 export default function HomePage() {
+  const { data: categoriesData, isLoading: categoriesLoading } = useCategories({ 
+    limit: 6,
+    isActive: true 
+  })
+  const { data: postsData, isLoading: postsLoading } = usePosts({ 
+    limit: 5,
+    status: 'published',
+    sortBy: 'createdAt',
+    order: 'desc'
+  })
+  const { data: rankingData, isLoading: rankingLoading } = useRanking({ 
+    page: 1,
+    limit: 3 
+  })
+
+  const categories = categoriesData?.categories || []
+  const posts = postsData?.posts || []
+  const topPosts = rankingData?.posts || []
+
   return (
     <MainLayout>
       <div className="space-y-12">
@@ -36,23 +58,36 @@ export default function HomePage() {
               전체보기 →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Card key={i} hover>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <CardTitle>카테고리 {i}</CardTitle>
-                    <Badge variant="primary">{i * 10} 게시물</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-600 text-sm">
-                    카테고리 설명이 여기에 표시됩니다. 이 카테고리에 대한 간단한 소개를 작성할 수 있습니다.
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          {categoriesLoading ? (
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+            </div>
+          ) : categories.length === 0 ? (
+            <p className="text-center text-gray-500 py-8">등록된 카테고리가 없습니다.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {categories.map((category) => (
+                <Link key={category._id} href={`/categories/${category._id}`}>
+                  <Card hover>
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl">{category.metadata?.icon || '📁'}</span>
+                          <CardTitle>{category.name}</CardTitle>
+                        </div>
+                        <Badge variant="primary">{category.postCount} 게시물</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-gray-600 text-sm">
+                        {category.description || '카테고리 설명이 없습니다.'}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Latest Posts */}
@@ -63,37 +98,48 @@ export default function HomePage() {
               전체보기 →
             </Link>
           </div>
-          <div className="space-y-4">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Card key={i}>
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        게시물 제목 {i}
-                      </h3>
-                      <Badge variant="default">카테고리</Badge>
+          {postsLoading ? (
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+            </div>
+          ) : posts.length === 0 ? (
+            <p className="text-center text-gray-500 py-8">등록된 게시물이 없습니다.</p>
+          ) : (
+            <div className="space-y-4">
+              {posts.map((post) => (
+                <Link key={post._id} href={`/posts/${post._id}`}>
+                  <Card hover>
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            {post.title}
+                          </h3>
+                          <Badge variant="default">카테고리</Badge>
+                        </div>
+                        <p className="text-gray-600 text-sm mb-2">
+                          {post.content?.substring(0, 100)}
+                          {post.content && post.content.length > 100 ? '...' : ''}
+                        </p>
+                        <div className="flex items-center gap-4 text-sm text-gray-500">
+                          <span>작성자</span>
+                          <span>•</span>
+                          <span>조회수 {post.stats.views}</span>
+                          <span>•</span>
+                          <span>좋아요 {post.stats.likes}</span>
+                        </div>
+                      </div>
+                      <div className="ml-4">
+                        <Badge variant="rank" rank={1}>
+                          점수 {post.calculatedScore.totalScore}
+                        </Badge>
+                      </div>
                     </div>
-                    <p className="text-gray-600 text-sm mb-2">
-                      게시물 내용의 미리보기가 여기에 표시됩니다...
-                    </p>
-                    <div className="flex items-center gap-4 text-sm text-gray-500">
-                      <span>작성자</span>
-                      <span>•</span>
-                      <span>조회수 {i * 100}</span>
-                      <span>•</span>
-                      <span>좋아요 {i * 10}</span>
-                    </div>
-                  </div>
-                  <div className="ml-4">
-                    <Badge variant="rank" rank={i}>
-                      점수 {100 - i * 5}
-                    </Badge>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Top Ranking */}
@@ -104,30 +150,40 @@ export default function HomePage() {
               전체 랭킹 →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} hover>
-                <div className="flex items-start gap-4">
-                  <Badge variant="rank" rank={i} className="text-lg px-3 py-2">
-                    {i}위
-                  </Badge>
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-900 mb-1">
-                      최고 점수 게시물 {i}
-                    </h3>
-                    <p className="text-sm text-gray-600 mb-2">
-                      카테고리 이름
-                    </p>
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
-                      <span>⭐ {100 - i * 2}점</span>
-                      <span>•</span>
-                      <span>❤️ {200 - i * 10}</span>
+          {rankingLoading ? (
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+            </div>
+          ) : topPosts.length === 0 ? (
+            <p className="text-center text-gray-500 py-8">랭킹 데이터가 없습니다.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {topPosts.map((post) => (
+                <Link key={post._id} href={`/posts/${post._id}`}>
+                  <Card hover>
+                    <div className="flex items-start gap-4">
+                      <Badge variant="rank" rank={post.rank} className="text-lg px-3 py-2">
+                        {post.rank}위
+                      </Badge>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900 mb-1">
+                          {post.title}
+                        </h3>
+                        <p className="text-sm text-gray-600 mb-2">
+                          카테고리
+                        </p>
+                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <span>⭐ {post.calculatedScore.totalScore}점</span>
+                          <span>•</span>
+                          <span>❤️ {post.stats.likes}</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </MainLayout>

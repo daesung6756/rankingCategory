@@ -39,6 +39,8 @@ lerna-debug.log*
 *.cert
 secrets/
 credentials/
+ACCOUNTS.md
+**/ACCOUNTS.md
 
 # Debug
 npm-debug.log*

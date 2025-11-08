@@ -1,12 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import MainLayout from '@/components/layout/MainLayout'
 import { Input, Textarea, Button, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
+import { useCategories, useCreatePost } from '@/lib/api'
 
 export default function NewPostPage() {
   const router = useRouter()
+  const { data: session } = useSession()
+  const { data: categoriesData } = useCategories({ isActive: true })
+  const createPostMutation = useCreatePost()
+  
   const [formData, setFormData] = useState({
     title: '',
     content: '',
@@ -15,31 +21,16 @@ export default function NewPostPage() {
     scores: {} as Record<string, number>,
   })
   const [error, setError] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
 
-  // TODO: 실제 API에서 카테고리 목록 가져오기
-  const categories = [
-    { id: '1', name: '맛집', scoringCriteria: [
-      { name: '맛', maxScore: 10 },
-      { name: '가격', maxScore: 10 },
-      { name: '서비스', maxScore: 10 },
-      { name: '분위기', maxScore: 10 },
-    ]},
-    { id: '2', name: '영화', scoringCriteria: [
-      { name: '스토리', maxScore: 10 },
-      { name: '연기', maxScore: 10 },
-      { name: '영상미', maxScore: 10 },
-      { name: '음악', maxScore: 10 },
-    ]},
-    { id: '3', name: '여행지', scoringCriteria: [
-      { name: '경치', maxScore: 10 },
-      { name: '접근성', maxScore: 10 },
-      { name: '가격', maxScore: 10 },
-      { name: '즐길거리', maxScore: 10 },
-    ]},
-  ]
+  const categories = categoriesData?.categories || []
+  const selectedCategory = categories.find(c => c._id === formData.categoryId)
 
-  const selectedCategory = categories.find(c => c.id === formData.categoryId)
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!session) {
+      router.push('/auth/signin?message=게시물을 작성하려면 로그인이 필요합니다.')
+    }
+  }, [session, router])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({
@@ -79,36 +70,25 @@ export default function NewPostPage() {
       }
     }
 
-    setIsLoading(true)
-
     try {
-      const response = await fetch('/api/posts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: formData.title,
-          content: formData.content,
-          categoryId: formData.categoryId,
-          scores: formData.scores,
-          tags: formData.tags.split(',').map(tag => tag.trim()).filter(Boolean),
-        }),
+      const result = await createPostMutation.mutateAsync({
+        title: formData.title,
+        content: formData.content,
+        categoryId: formData.categoryId,
+        scores: formData.scores,
+        tags: formData.tags.split(',').map(tag => tag.trim()).filter(Boolean),
+        status: 'published',
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || '게시물 작성에 실패했습니다.')
-      }
-
       // Success - redirect to post detail
-      router.push(`/posts/${data.post._id}`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '게시물 작성 중 오류가 발생했습니다.')
-    } finally {
-      setIsLoading(false)
+      router.push(`/posts/${result.post._id}`)
+    } catch (err: any) {
+      setError(err.message || '게시물 작성 중 오류가 발생했습니다.')
     }
+  }
+
+  if (!session) {
+    return null
   }
 
   return (
@@ -147,7 +127,7 @@ export default function NewPostPage() {
                 >
                   <option value="">카테고리 선택</option>
                   {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
+                    <option key={category._id} value={category._id}>
                       {category.name}
                     </option>
                   ))}
@@ -225,8 +205,8 @@ export default function NewPostPage() {
                   type="submit"
                   variant="primary"
                   className="flex-1"
-                  isLoading={isLoading}
-                  disabled={isLoading}
+                  isLoading={createPostMutation.isPending}
+                  disabled={createPostMutation.isPending}
                 >
                   게시물 작성
                 </Button>
@@ -234,7 +214,7 @@ export default function NewPostPage() {
                   type="button"
                   variant="secondary"
                   onClick={() => router.back()}
-                  disabled={isLoading}
+                  disabled={createPostMutation.isPending}
                 >
                   취소
                 </Button>

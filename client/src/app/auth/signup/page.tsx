@@ -4,9 +4,11 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Input, Button, Card, CardHeader, CardTitle, CardContent } from '@/components/ui'
+import { useSignUp } from '@/lib/api'
 
 export default function SignUpPage() {
   const router = useRouter()
+  const signUpMutation = useSignUp()
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -15,7 +17,6 @@ export default function SignUpPage() {
     displayName: '',
   })
   const [error, setError] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -39,34 +40,18 @@ export default function SignUpPage() {
       return
     }
 
-    setIsLoading(true)
-
     try {
-      const response = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          username: formData.username,
-          email: formData.email,
-          password: formData.password,
-          displayName: formData.displayName || formData.username,
-        }),
+      await signUpMutation.mutateAsync({
+        username: formData.username,
+        email: formData.email,
+        password: formData.password,
+        displayName: formData.displayName || formData.username,
       })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || '회원가입에 실패했습니다.')
-      }
 
       // Success - redirect to login
       router.push('/auth/signin?message=회원가입이 완료되었습니다. 로그인해주세요.')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '회원가입 중 오류가 발생했습니다.')
-    } finally {
-      setIsLoading(false)
+    } catch (err: any) {
+      setError(err.message || '회원가입 중 오류가 발생했습니다.')
     }
   }
 
@@ -149,8 +134,8 @@ export default function SignUpPage() {
               <Button
                 type="submit"
                 className="w-full"
-                isLoading={isLoading}
-                disabled={isLoading}
+                isLoading={signUpMutation.isPending}
+                disabled={signUpMutation.isPending}
               >
                 회원가입
               </Button>
