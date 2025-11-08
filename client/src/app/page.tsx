@@ -124,14 +124,14 @@ export default function HomePage() {
                         <div className="flex items-center gap-4 text-sm text-gray-500">
                           <span>작성자</span>
                           <span>•</span>
-                          <span>조회수 {post.stats.views}</span>
+                          <span>조회수 {post.viewsCount || 0}</span>
                           <span>•</span>
-                          <span>좋아요 {post.stats.likes}</span>
+                          <span>좋아요 {post.likesCount || 0}</span>
                         </div>
                       </div>
                       <div className="ml-4">
                         <Badge variant="rank" rank={1}>
-                          점수 {post.calculatedScore?.totalScore || 0}
+                          점수 {post.calculatedScore || 0}
                         </Badge>
                       </div>
                     </div>
@@ -173,9 +173,9 @@ export default function HomePage() {
                           카테고리
                         </p>
                         <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <span>⭐ {post.calculatedScore?.totalScore || 0}점</span>
+                          <span>⭐ {post.calculatedScore || 0}점</span>
                           <span>•</span>
-                          <span>❤️ {post.stats.likes}</span>
+                          <span>❤️ {post.likesCount || 0}</span>
                         </div>
                       </div>
                     </div>

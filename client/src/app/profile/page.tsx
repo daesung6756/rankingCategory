@@ -72,8 +72,8 @@ export default function ProfilePage() {
   }
 
   // Calculate stats
-  const totalViews = myPosts.reduce((sum, post) => sum + post.stats.views, 0)
-  const totalLikes = myPosts.reduce((sum, post) => sum + post.stats.likes, 0)
+  const totalViews = myPosts.reduce((sum, post) => sum + (post.viewsCount || 0), 0)
+  const totalLikes = myPosts.reduce((sum, post) => sum + (post.likesCount || 0), 0)
   const publishedPosts = myPosts.filter(post => post.status === 'published').length
 
   return (
@@ -227,11 +227,11 @@ export default function ProfilePage() {
                           {post.content}
                         </p>
                         <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                          <span>점수 {post.calculatedScore?.totalScore || 0}</span>
+                          <span>점수 {post.calculatedScore || 0}</span>
                           <span>•</span>
-                          <span>조회 {post.stats.views}</span>
+                          <span>조회 {post.viewsCount || 0}</span>
                           <span>•</span>
-                          <span>좋아요 {post.stats.likes}</span>
+                          <span>좋아요 {post.likesCount || 0}</span>
                           <span>•</span>
                           <span>{new Date(post.createdAt).toLocaleDateString('ko-KR')}</span>
                         </div>

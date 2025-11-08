@@ -144,7 +144,7 @@ export default function PostDetailPage({ params }: PageProps) {
               <span>•</span>
               <span>{new Date(post.createdAt).toLocaleDateString('ko-KR')}</span>
               <span>•</span>
-              <span>조회 {post.stats.views}</span>
+              <span>조회 {post.viewsCount || 0}</span>
             </div>
           </div>
 
@@ -256,15 +256,15 @@ export default function PostDetailPage({ params }: PageProps) {
               <div className="flex items-center gap-6">
                 <button className="flex items-center gap-2 text-gray-600 hover:text-red-500 transition-colors">
                   <span className="text-xl">❤️</span>
-                  <span className="font-medium">{post.stats.likes}</span>
+                  <span className="font-medium">{post.likesCount || 0}</span>
                 </button>
                 <button className="flex items-center gap-2 text-gray-600 hover:text-yellow-500 transition-colors">
                   <span className="text-xl">⭐</span>
-                  <span className="font-medium">{post.stats.bookmarkCount}</span>
+                  <span className="font-medium">0</span>
                 </button>
                 <div className="flex items-center gap-2 text-gray-600">
                   <span className="text-xl">💬</span>
-                  <span className="font-medium">{post.stats.commentCount}</span>
+                  <span className="font-medium">{post.commentsCount || 0}</span>
                 </div>
               </div>
               <div className="flex gap-2">

@@ -1,18 +1,18 @@
 // Post Types
 export interface Post {
   _id: string
-  categoryId: string
-  authorId: string
+  category: string
+  author: string
   title: string
   content: string
-  excerpt?: string
   images: PostImage[]
   scores: Record<string, number>
-  calculatedScore: CalculatedScore
-  stats: PostStats
-  status: 'draft' | 'published' | 'hidden' | 'deleted'
+  calculatedScore: number
+  viewsCount: number
+  likesCount: number
+  commentsCount: number
+  status: 'draft' | 'published' | 'archived'
   tags: string[]
-  publishedAt?: Date
   createdAt: Date
   updatedAt: Date
 }
@@ -23,6 +23,7 @@ export interface PostImage {
   order: number
 }
 
+// Legacy types for backward compatibility
 export interface CalculatedScore {
   totalScore: number
   rank: number
@@ -37,7 +38,7 @@ export interface PostStats {
 }
 
 // Post with populated fields
-export interface PostWithRelations extends Post {
+export interface PostWithRelations extends Omit<Post, 'author' | 'category'> {
   author: {
     _id: string
     username: string

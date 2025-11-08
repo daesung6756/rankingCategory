@@ -94,7 +94,7 @@ export default function PostCard({ post, showCategory = false }: PostCardProps) 
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold text-primary-600">
-                {post.calculatedScore?.totalScore || 0}
+                {post.calculatedScore || 0}
               </div>
               <div className="text-xs text-gray-500">점</div>
             </div>

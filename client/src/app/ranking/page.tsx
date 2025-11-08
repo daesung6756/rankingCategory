@@ -128,7 +128,7 @@ export default function RankingPage() {
                       <CardContent>
                         <div className="text-center mb-4">
                           <div className="text-4xl font-bold text-primary-600">
-                            {post.calculatedScore?.totalScore || 0}
+                            {post.calculatedScore || 0}
                           </div>
                           <div className="text-sm text-gray-600">총점</div>
                         </div>
@@ -138,8 +138,8 @@ export default function RankingPage() {
                         <div className="flex items-center justify-between text-xs text-gray-500">
                           <span>{post.author.profile.displayName}</span>
                           <div className="flex items-center gap-2">
-                            <span>❤️ {post.stats.likes}</span>
-                            <span>👁️ {post.stats.views}</span>
+                            <span>❤️ {post.likesCount || 0}</span>
+                            <span>👁️ {post.viewsCount || 0}</span>
                           </div>
                         </div>
                       </CardContent>
@@ -182,16 +182,16 @@ export default function RankingPage() {
                           <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                             <span>{post.author.profile.displayName}</span>
                             <span>•</span>
-                            <span>❤️ {post.stats.likes}</span>
+                            <span>❤️ {post.likesCount || 0}</span>
                             <span>•</span>
-                            <span>👁️ {post.stats.views}</span>
+                            <span>👁️ {post.viewsCount || 0}</span>
                           </div>
                         </div>
 
                         {/* Score */}
                         <div className="text-right">
                           <div className="text-2xl font-bold text-primary-600">
-                            {post.calculatedScore?.totalScore || 0}
+                            {post.calculatedScore || 0}
                           </div>
                           <div className="text-xs text-gray-500">점</div>
                         </div>
