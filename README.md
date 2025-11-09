@@ -9,45 +9,110 @@
 ## 기술 스택
 
 ### Frontend
-- **Framework**: Next.js (React 기반)
+- **Framework**: Next.js 16 (React 기반)
 - **Language**: TypeScript
-- **Deployment**: Vercel
+- **Styling**: Tailwind CSS
+- **State Management**: React Query v5
 
 ### Backend
 - **Framework**: Next.js API Routes
 - **Database**: MongoDB
 - **ORM/ODM**: Mongoose
+- **Authentication**: NextAuth v5
 
 ### DevOps
 - **Version Control**: Git
-- **Hosting**: Vercel
-- **Database Hosting**: MongoDB Atlas
+- **Development**: localhost
+- **Database**: MongoDB (Local)
 
 ## 프로젝트 구조
 
 ```
 rangking-category/
-├── client/              # 클라이언트 사이트 (사용자용)
-├── admin/               # 어드민 사이트 (관리자용)
-├── backend/             # 백엔드 API (공통)
-└── shared/              # 공유 타입 및 유틸리티
+├── client/              # 클라이언트 앱 (포트 3000)
+│   ├── src/
+│   │   ├── app/         # Next.js App Router
+│   │   ├── components/  # React 컴포넌트
+│   │   ├── lib/         # 유틸리티 및 모델
+│   │   └── types/       # TypeScript 타입 정의
+│   └── package.json
+│
+├── admin/               # 관리자 앱 (포트 3001)
+│   ├── src/
+│   │   ├── app/         # Admin 페이지 및 API
+│   │   └── lib/         # DB 연결 및 모델
+│   └── package.json
+│
+├── shared/              # 공유 코드
+│   ├── types/           # 공통 TypeScript 타입
+│   └── lib/             # 공통 유틸리티
+│
+└── scripts/             # 유틸리티 스크립트
+    ├── seed.ts          # 데이터베이스 시드
+    └── clear-seed.ts    # 데이터베이스 초기화
+```
+
+## 시작하기
+
+### 사전 요구사항
+- Node.js 18+
+- MongoDB (로컬 또는 MongoDB Atlas)
+
+### 1. Client 앱 실행
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Client 앱이 http://localhost:3000 에서 실행됩니다.
+
+### 2. Admin 앱 실행
+
+```bash
+cd admin
+npm install
+npm run dev
+```
+
+Admin 앱이 http://localhost:3001 에서 실행됩니다.
+
+### 3. 데이터베이스 시드
+
+```bash
+cd client
+npm run seed
+```
+
+테스트 데이터가 MongoDB에 추가됩니다.
+
+### 4. 데이터베이스 초기화 (선택사항)
+
+```bash
+cd client
+npm run clear-seed          # 인터랙티브 모드
+npm run clear-seed -- --force  # 강제 모드
 ```
 
 ## 주요 기능
 
-### 사용자 사이트 (Client)
-- 카테고리별 게시물 조회
-- 순위 시스템 (점수 기반)
-- 게시물 작성/수정/삭제
-- 댓글 시스템
-- 사용자 인증
+### 사용자 사이트 (Client - Port 3000)
+- ✅ 카테고리별 게시물 조회
+- ✅ 순위 시스템 (점수 기반)
+- ✅ 무한 스크롤 게시물 목록
+- ✅ 게시물 작성/수정/삭제
+- ✅ 댓글 시스템
+- ✅ 좋아요 및 북마크
+- ✅ 사용자 프로필
+- ✅ NextAuth 인증
 
-### 관리자 사이트 (Admin)
-- 카테고리 관리
-- 게시물 관리
-- 사용자 관리
-- 점수 기준 설정
-- 통계 대시보드
+### 관리자 사이트 (Admin - Port 3001)
+- ✅ 대시보드 통계
+- ✅ 사용자 관리 (활성화/비활성화)
+- ⏳ 카테고리 관리 (예정)
+- ⏳ 게시물 관리 (예정)
+- ⏳ 댓글 모더레이션 (예정)
 
 ## 시작하기
 
